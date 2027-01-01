@@ -5,6 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using TMPro;
@@ -75,7 +76,7 @@ public class LocalScript : NetworkBehaviour
     List<int> prevPlayerPositionList;
     public float moves;
     float FPS;
-    int MBAmount = 3;
+    int MBAmount;
     public List<int> MB = new List<int>();
     public List<int> visionGrid = new List<int>();
     public float baseVision = 5;
@@ -272,6 +273,19 @@ public class LocalScript : NetworkBehaviour
     public GameObject[] TuIList;
     public Sprite[] TuICostumes;
     
+    public GameObject mobileUI;
+    public GameObject dPad;
+    public GameObject dPad2;
+    public bool[] dPadArrows;
+    public GameObject dPadA;
+    public RectTransform[] dPadArrowRects;
+    public GameObject mobileMenuButton;
+    public GameObject mobileMenu;
+    bool mobileMenuOpen = false;
+    public GameObject[] mobileMenuButtons;
+    public GameObject pageFlipper;
+    public GameObject mobileReplay;
+    public TerrainTrainer terrainTrainer;
     bool CompareInventoryItems(InventoryItem A, InventoryItem B) {
         bool same = true;
         if (A.itemNum != B.itemNum) same = false;
@@ -296,6 +310,7 @@ public class LocalScript : NetworkBehaviour
             NetworkManager.Singleton.OnClientConnectedCallback -= OnClientConnected;
         }
     }
+    private bool isMobile;
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
@@ -303,6 +318,9 @@ public class LocalScript : NetworkBehaviour
         StartCoroutine(StartCR());
         volumeSlider.onValueChanged.AddListener(ChangeVolume);
         musicVolumeSlider.onValueChanged.AddListener(ChangeMusicVolume);
+        isMobile = Application.isMobilePlatform || Touchscreen.current != null; // || Input.touchSupported;
+        Debug.Log("isMobile: " + isMobile);
+
     }
     IEnumerator StartCR() {
         while (!spectatorSet) { 
@@ -345,6 +363,10 @@ public class LocalScript : NetworkBehaviour
             }
             UAATSlider.onValueChanged.AddListener(UpdateSliderText);
             AddClickListener(XButton3, () => OnImageClicked("X3"), () => OnImageEnter("X", XButton3), () => OnImageExit("X", XButton3));
+            if (isMobile) {
+                mobileUI.SetActive(true);
+                dPadArrows = new bool[] {false, false, false, false};
+            }
         }
     }
     void ChangeVolume(float val) {
@@ -592,10 +614,21 @@ public class LocalScript : NetworkBehaviour
         //Debug.Log(FPS);
         //if (!IsOwner) return;
         if (!gameStarted) return;
-        Vector3 mouseWorldPos = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
-        mouseGSX = mouseWorldPos.x;
-        mouseGSY = mouseWorldPos.y;
-        mouseIndex = GetIndexFromWorldCoords(new Vector2(mouseWorldPos.x, mouseWorldPos.y));
+        Vector2? screenPos = null;
+        if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed) {
+            screenPos = Touchscreen.current.primaryTouch.position.ReadValue();
+        } else if (Mouse.current != null) {
+            screenPos = Mouse.current.position.ReadValue();
+        }
+        if (screenPos != null) {
+            Vector3 mouseWorldPos = Camera.main.ScreenToWorldPoint(screenPos.Value);
+            mouseGSX = mouseWorldPos.x;
+            mouseGSY = mouseWorldPos.y;
+            mouseIndex = GetIndexFromWorldCoords(new Vector2(mouseWorldPos.x, mouseWorldPos.y));
+            
+        } else {
+            mouseIndex = 0;
+        }
         Vector2 mousePos = GetCoordsFromIndex(mouseIndex);
         mouseX = (int)mousePos.x;
         mouseY = (int)mousePos.y;
@@ -612,6 +645,78 @@ public class LocalScript : NetworkBehaviour
                 StartCoroutine(StartGame());
             }
         }*/
+        if (isMobile) {
+            UpdateDPad();
+        }
+    }
+    void UpdateDPad() {
+        for (int i = 0; i < 4; i++) {
+            dPadArrows[i] = false;
+            if (dPadArrowRects[i].gameObject.activeInHierarchy) {
+                if (Touchscreen.current != null) {
+                    foreach (var touch in Touchscreen.current.touches) {
+                        if (touch.press.isPressed && RectTransformUtility.RectangleContainsScreenPoint(dPadArrowRects[i], touch.position.ReadValue())) {
+                            dPadArrows[i] = true;
+                            break;
+                        }
+                    }
+                }
+                if (Mouse.current != null && Mouse.current.leftButton.isPressed && RectTransformUtility.RectangleContainsScreenPoint(dPadArrowRects[i], Mouse.current.position.ReadValue())) {
+                    dPadArrows[i] = true;
+                }
+            }
+        }
+    }
+    bool ToggleAnythingOff() {
+        bool toggledOff = false;
+        if (inventoryOpen) {
+            StartCoroutine(ToggleInventory());
+            toggledOff = true;
+        }
+        if (statsBookOpen) {
+            StartCoroutine(ToggleStatsBook(false, 0));
+            pageFlipper.SetActive(false);
+            dPad2.SetActive(true);
+            toggledOff = true;
+        }
+        if (bookInventoryOpen) {
+            StartCoroutine(ToggleBookInventory());
+            pageFlipper.SetActive(false);
+            dPad2.SetActive(true);
+            toggledOff = true;
+        }
+        if (rollChancesOpen) {
+            StartCoroutine(ToggleRollChances());
+            pageFlipper.SetActive(false);
+            dPad2.SetActive(true);
+            toggledOff = true;
+        }
+        if (cooldownsOpen) {
+            StartCoroutine(ToggleCooldowns());
+            toggledOff = true;
+        }
+        return toggledOff;
+    }
+    public void ToggleMobileMenu(bool linked) {
+        if (mobileMenuOpen) {
+            mobileMenu.SetActive(false);
+            dPad.SetActive(true);
+            mobileMenuOpen = false;
+            if (!linked) {
+                mobileMenuButton.GetComponent<CanvasGroup>().alpha = 0.2f;
+            }
+            PerformAction(10);
+        } else {
+            if (!ToggleAnythingOff()) {
+                mobileMenu.SetActive(true);
+                dPad.SetActive(false);
+                mobileMenuOpen = true;
+                mobileMenuButton.GetComponent<CanvasGroup>().alpha = 1f;
+                PerformAction(10);
+            } else {
+                mobileMenuButton.GetComponent<CanvasGroup>().alpha = 0.2f;
+            }
+        }
     }
     void Awake()
     {
@@ -840,11 +945,11 @@ public class LocalScript : NetworkBehaviour
                 HealthsServerRpc(myPlayerNum, HEALTH, maxHealth, true, false, 0);
                 //INVENTORY.Add(1); //beretta
                 //INVENTORY.Add(2);
-                //INVENTORY.Add(3); //mp5
+                //INVENTORY.Add(GetNewII(3)); //mp5
                 //INVENTORY.Add(4);
                 //INVENTORY.Add(5); //gren
                 //INVENTORY.Add(6);
-                //INVENTORY.Add(7); //invis
+                //INVENTORY.Add(GetNewII(7)); //invis
                 //INVENTORY.Add(8); //bino
                 //INVENTORY.Add(9);
                 //INVENTORY.Add(GetNewII(10)); //smoke
@@ -868,7 +973,7 @@ public class LocalScript : NetworkBehaviour
                 //INVENTORY.Add(27); //snowball
                 //INVENTORY.Add(28); //C4
                 //INVENTORY.Add(29); //Detonator
-                //INVENTORY.Add(30); //mp5+
+                //INVENTORY.Add(GetNewII(30)); //mp5+
                 //INVENTORY.Add(31); //thermal
                 //INVENTORY.Add(32); //clover 
                 //for (int i = 0; i < 2; i++) INVENTORY.Add(GetNewII(33)); //uav
@@ -877,7 +982,7 @@ public class LocalScript : NetworkBehaviour
                 //INVENTORY.Add(37); //ak74
                 //INVENTORY.Add(38);
                 //INVENTORY.Add(39);
-                //for (int i = 0; i < 4; i++) INVENTORY.Add(40);
+                //INVENTORY.Add(GetNewII(40));
                 //INVENTORY.Add(GetNewII(41)); //beretta+
                 //INVENTORY.Add(GetNewII(42)); //gas mask
                 //bookInventory.Add(1);
@@ -886,6 +991,10 @@ public class LocalScript : NetworkBehaviour
                 //bookInventory.Add(4);
                 //bookInventory.Add(5);
                 //bookInventory.Add(6);
+                //bookInventory.Add(8);
+                //bookInventory.Add(9);
+                //bookInventory.Add(10);
+                //bookInventory.Add(11);
             }
         }
         Vector3 newScale = new Vector3();
@@ -1127,92 +1236,79 @@ public class LocalScript : NetworkBehaviour
             }
         }
     }
+    List<int> enabledActions = new List<int>();
+    string[] actionKeys = {"s", "rightArrow", "leftArrow", "i", "r", "l", "b", "c", "t", "v"};
     void EnableActions(List<int> actions) {
-        if (actions.Contains(1)) {
-            InputAction sKeyAction = new InputAction(type: InputActionType.Button, binding: "<Keyboard>/s");
-            sKeyAction.performed += ctx =>
-            {
-                //Debug.Log("S key pressed!");
-                StartCoroutine(ToggleStatsBook(false, UnityEngine.Random.Range(0, totalItems) + 1));
+        foreach (int action in actions) {
+            InputAction keyAction = new InputAction(type: InputActionType.Button, binding: "<Keyboard>/" + actionKeys[action - 1]);
+            keyAction.performed += ctx => {
+                PerformAction(action);
             };
-            sKeyAction.Enable();
+            keyAction.Enable();
+            if (!enabledActions.Contains(action)) {
+                enabledActions.Add(action);
+            }
         }
-        if (actions.Contains(2)) {
-            InputAction rightArrowAction = new InputAction(type: InputActionType.Button, binding: "<Keyboard>/rightArrow");
-            rightArrowAction.performed += ctx =>
-            {
-                StartCoroutine(FlipThruStatsBook(1));
-                StartCoroutine(FlipThruRollChances(1));
-                StartCoroutine(FlipThruBookInventory(1));
-            };
-            rightArrowAction.Enable();
-        }
-        if (actions.Contains(3)) {
-            InputAction leftArrowAction = new InputAction(type: InputActionType.Button, binding: "<Keyboard>/leftArrow");
-            leftArrowAction.performed += ctx =>
-            {
-                StartCoroutine(FlipThruStatsBook(-1));
-                StartCoroutine(FlipThruRollChances(-1));
-                StartCoroutine(FlipThruBookInventory(-1));
-            };
-            leftArrowAction.Enable();
-        }
-        if (actions.Contains(4)) {
-            InputAction iKeyAction = new InputAction(type: InputActionType.Button, binding: "<Keyboard>/i");
-            iKeyAction.performed += ctx =>
-            {
-                //Debug.Log("I key pressed!");
-                StartCoroutine(ToggleInventory());
-            };
-            iKeyAction.Enable();
-        }
-        if (actions.Contains(5)) {
-            InputAction rKeyAction = new InputAction(type: InputActionType.Button, binding: "<Keyboard>/r");
-            rKeyAction.performed += ctx =>
-            {
-                StartCoroutine(ReplayEnemyAction());
-            };
-            rKeyAction.Enable();
-        }
-        if (actions.Contains(6)) {
-            InputAction lKeyAction = new InputAction(type: InputActionType.Button, binding: "<Keyboard>/l");
-            lKeyAction.performed += ctx =>
-            {
-                StartCoroutine(ToggleRollChances());
-            };
-            lKeyAction.Enable();
-        }
-        if (actions.Contains(7)) {
-            InputAction bKeyAction = new InputAction(type: InputActionType.Button, binding: "<Keyboard>/b");
-            bKeyAction.performed += ctx =>
-            {
-                StartCoroutine(ToggleBookInventory());
-            };
-            bKeyAction.Enable();
-        }
-        if (actions.Contains(8)) {
-            InputAction cKeyAction = new InputAction(type: InputActionType.Button, binding: "<Keyboard>/c");
-            cKeyAction.performed += ctx =>
-            {
-                StartCoroutine(ToggleCooldowns());
-            };
-            cKeyAction.Enable();
-        }
-        if (actions.Contains(9)) {
-            InputAction tKeyAction = new InputAction(type: InputActionType.Button, binding: "<Keyboard>/t");
-            tKeyAction.performed += ctx =>
-            {
-                StartCoroutine(ToggleTurnsText());
-            };
-            tKeyAction.Enable();
-        }
-        if (actions.Contains(10)) {
-            InputAction vKeyAction = new InputAction(type: InputActionType.Button, binding: "<Keyboard>/v");
-            vKeyAction.performed += ctx => 
-            {
-                StartCoroutine(ToggleVolume());
-            };
-            vKeyAction.Enable();
+    }
+    public void PerformAction(int action) {
+        if (enabledActions.Contains(action)) {
+            switch (action) {
+                case 1:
+                    StartCoroutine(ToggleStatsBook(false, UnityEngine.Random.Range(0, totalItems) + 1));
+                    if (isMobile) {
+                        dPad2.SetActive(false);
+                        pageFlipper.SetActive(true);
+                        ToggleMobileMenu(true);
+                    }
+                    break;
+                case 2: 
+                    StartCoroutine(FlipThruStatsBook(1));
+                    StartCoroutine(FlipThruRollChances(1));
+                    StartCoroutine(FlipThruBookInventory(1));
+                    break;
+                case 3:
+                    StartCoroutine(FlipThruStatsBook(-1));
+                    StartCoroutine(FlipThruRollChances(-1));
+                    StartCoroutine(FlipThruBookInventory(-1));
+                    break;
+                case 4:
+                    StartCoroutine(ToggleInventory());
+                    if (isMobile) {
+                        ToggleMobileMenu(true);
+                    }
+                    break;
+                case 5:
+                    StartCoroutine(ReplayEnemyAction(false));
+                    break;
+                case 6:
+                    StartCoroutine(ToggleRollChances());
+                    if (isMobile) {
+                        dPad2.SetActive(false);
+                        pageFlipper.SetActive(true);
+                        ToggleMobileMenu(true);
+                    }
+                    break;
+                case 7:
+                    StartCoroutine(ToggleBookInventory());
+                    if (isMobile) {
+                        dPad2.SetActive(false);
+                        pageFlipper.SetActive(true);
+                        ToggleMobileMenu(true);
+                    }
+                    break;
+                case 8:
+                    StartCoroutine(ToggleCooldowns());
+                    if (isMobile) {
+                        ToggleMobileMenu(true);
+                    }
+                    break;
+                case 9:
+                    StartCoroutine(ToggleTurnsText());
+                    break;
+                case 10:
+                    StartCoroutine(ToggleVolume());
+                    break;
+            }
         }
     }
     IEnumerator UpdateEnemyHealthText(int index, int hp, int maxHp) {
@@ -1750,7 +1846,7 @@ public class LocalScript : NetworkBehaviour
             bool initBIEActive = bookInventoryDisplay.transform.Find("BookInventoryEmpty").gameObject.activeSelf;
             bookInventoryDisplay.transform.Find("BookInventoryEmpty").gameObject.SetActive(false);
             bookInventoryItemsTF.gameObject.SetActive(false);
-            yield return StartCoroutine(FlipBook(bookInventoryDisplay.GetComponent<Image>(), bookInventoryPage - initBIP, 3));
+            yield return StartCoroutine(FlipBook(bookInventoryDisplay.GetComponent<Image>(), Mathf.Clamp(bookInventoryPage - initBIP, -3, 3), 3));
             yield return StartCoroutine(SetBookInventoryPage(bookInventoryPage));
             bookInventoryDisplay.transform.Find("BIParent").Find("BookItem").gameObject.SetActive(true);
             bookInventoryDisplay.transform.Find("BIDParent").Find("BookItemDescription").gameObject.SetActive(true);
@@ -1987,6 +2083,9 @@ public class LocalScript : NetworkBehaviour
             replayable9 = false;
             R9Mode = 0;
         }
+        if (isMobile) {
+            yield return StartCoroutine(ReplayEnemyAction(true));
+        }
         searchButton.SetActive(false);
         useButton.SetActive(false);
         if (buttonClicked == 1)
@@ -2077,7 +2176,7 @@ public class LocalScript : NetworkBehaviour
                 float slow = 0.01f;
                 for (int j = 0; j < searchLoops; j++)
                 {
-                    if (Keyboard.current != null && Keyboard.current.spaceKey.isPressed) {
+                    if ((Keyboard.current != null && Keyboard.current.spaceKey.isPressed) || (isMobile && Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame)) {
                         break;
                     }
                     int fakeSearchYieldIndex = viableItems[UnityEngine.Random.Range(0, viableItems.Count)];
@@ -2095,7 +2194,7 @@ public class LocalScript : NetworkBehaviour
                 SI.GetComponent<Image>().sprite = searchItemCostumes[airdropSearchYield - 1];
                 StartCoroutine(PlaySound(sounds[30]));
                 slow *= 1.25f;
-                if (!(Keyboard.current != null && Keyboard.current.spaceKey.isPressed)) {
+                if (!((Keyboard.current != null && Keyboard.current.spaceKey.isPressed) || (isMobile && Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame))) {
                     yield return new WaitForSeconds(slow);
                 }
                 SetFormatSize(1, SI, airdropSearchYield - 1, itemCoe * (150f / 250f), 150, 150, 1); //coe on coe based on the normal size
@@ -2144,7 +2243,7 @@ public class LocalScript : NetworkBehaviour
             }
             for (int i = 0; i < searchLoops; i++)
             {
-                if (Keyboard.current != null && Keyboard.current.spaceKey.isPressed) {
+                if ((Keyboard.current != null && Keyboard.current.spaceKey.isPressed) || (isMobile && Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame)) {
                     break;
                 }
                 int fakeSearchYieldIndex = viableItems[UnityEngine.Random.Range(0, viableItems.Count)];
@@ -2162,7 +2261,7 @@ public class LocalScript : NetworkBehaviour
             searchItem.GetComponent<Image>().sprite = searchItemCostumes[searchYield - 1];
             StartCoroutine(PlaySound(sounds[30]));
             slow *= 1.25f;
-            if (!(Keyboard.current != null && Keyboard.current.spaceKey.isPressed)) {
+            if (!((Keyboard.current != null && Keyboard.current.spaceKey.isPressed) || (isMobile && Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame))) {
                 yield return new WaitForSeconds(slow);
             }
             SetFormatSize(1, itemDescription, searchYield - 1, descCoe, 300, 200, 2);
@@ -3207,6 +3306,21 @@ public class LocalScript : NetworkBehaviour
         callback(selected);
         yield return null;
     }
+    bool PointerPressed() {
+        if (Mouse.current?.leftButton.wasPressedThisFrame ?? false) {
+            return true;
+        }
+        if (isMobile) {
+            if (Touchscreen.current != null) {
+                foreach (var touch in Touchscreen.current.touches) {
+                    if (touch.press.wasPressedThisFrame) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
     List<float> bulDirDeg = new List<float>();
     List<int>  trapIndexes = new List<int>();
     List<int> smokeIndexes = new List<int>();
@@ -3262,7 +3376,7 @@ public class LocalScript : NetworkBehaviour
                     foundTriggerable = FindFirstTrapOfType(traps, 2, myPlayerNum);
                 } else {
                     StartCoroutine(CreateMessageText("Choose which trap you want to trigger!", 300, 200, 2, 1, false, false));
-                    while (!(Mouse.current.leftButton.wasPressedThisFrame && mouseIndex != 0 && FFTOTIndex(traps[mouseIndex - 1], 2, myPlayerNum) != -1))
+                    while (!(PointerPressed() && mouseIndex != 0 && FFTOTIndex(traps[mouseIndex - 1], 2, myPlayerNum) != -1))
                         yield return null;
                     foundTriggerable = new List<int>();
                     foundTriggerable.Add(mouseIndex - 1);
@@ -3345,7 +3459,7 @@ public class LocalScript : NetworkBehaviour
             }
             //Debug.Log("Mode: " + mode);
             if (mode == 1) {
-                while (!(Mouse.current.leftButton.wasPressedThisFrame && mouseIndex != 0))
+                while (!(PointerPressed() && mouseIndex != 0))
                     yield return null;
             }
             //float targetX = mouseGSX;
@@ -3374,9 +3488,28 @@ public class LocalScript : NetworkBehaviour
             } else {
                 BS.LD = 0;
             }
-            
-            for (int i = 0; i < itemInfos[index][0][3]; i++) {
-                float angleDeg = angleRadians * Mathf.Rad2Deg + (UnityEngine.Random.Range(-1f, 1f) * itemInfos[index][0][2]);
+            int fireNum = Mathf.RoundToInt(itemInfos[index][0][3]);
+            float damage = itemInfos[index][0][1];
+            if (mode == 1) {
+                damage += FindHighestBookEffectAmt(bookInventory, 5) / fireNum;
+            } else if (mode == 2) {
+                damage += FindHighestBookEffectAmt(BS.botBookInventory, 5) / fireNum;
+            }
+            float bulSpread = itemInfos[index][0][2];
+            if (mode == 1) {
+                bulSpread += FindHighestBookEffectAmt(bookInventory, 6);
+            } else if (mode == 2) {
+                bulSpread += FindHighestBookEffectAmt(BS.botBookInventory, 6);
+            }
+            if (bulSpread < 0) bulSpread = 0;
+            float range = itemInfos[index][0][0];
+            if (mode == 1) {
+                range += FindHighestBookEffectAmt(bookInventory, 7);
+            } else if (mode == 2) {
+                range += FindHighestBookEffectAmt(BS.botBookInventory, 7);
+            }
+            for (int i = 0; i < fireNum; i++) {
+                float angleDeg = angleRadians * Mathf.Rad2Deg + (UnityEngine.Random.Range(-1f, 1f) * bulSpread);
                 b.Add(angleDeg);
                 GameObject bul = Instantiate(bulletPrefab, myV, Quaternion.Euler(0f, 0f, angleDeg));
                 if (mode == 1) {
@@ -3386,7 +3519,7 @@ public class LocalScript : NetworkBehaviour
                 }
                 
                 bul.transform.localScale = new Vector3(tileWidth * 5, tileHeight * 5, 1);
-                StartCoroutine(BulletMove(index, bul, null, angleDeg, itemInfos[index][0][4], itemInfos[index][0][0], myElevation + itemInfos[index][0][12], myP, myPnum, ogMode, itemInfos[index][0][1], itemInfos[index][0][15], Mathf.RoundToInt(itemInfos[index][0][13]), bomb, itemInfos[index][0][10], itemInfos[index][0][9], itemInfos[index][0][5], diff.magnitude, knife, hitSound, smoke, stunMode, trap, changeLoc, 0, 0, suppressed, false, false, BS));
+                StartCoroutine(BulletMove(index, bul, null, angleDeg, itemInfos[index][0][4], range, myElevation + itemInfos[index][0][12], myP, myPnum, ogMode, damage, itemInfos[index][0][15], Mathf.RoundToInt(itemInfos[index][0][13]), bomb, itemInfos[index][0][10], itemInfos[index][0][9], itemInfos[index][0][5], diff.magnitude, knife, hitSound, smoke, stunMode, trap, changeLoc, 0, 0, suppressed, false, false, BS));
                 //Debug.Log("bulmove");
                 if (mode == 1) {
                     StartCoroutine(ItemSound(index));
@@ -3396,8 +3529,8 @@ public class LocalScript : NetworkBehaviour
             }
             a[2] = itemInfos[index][0][3];
             a[3] = itemInfos[index][0][11];
-            a[4] = itemInfos[index][0][1];
-            a[5] = itemInfos[index][0][0];
+            a[4] = damage;
+            a[5] = range;
             a[6] = itemInfos[index][0][4];
             a[7] = myElevation + itemInfos[index][0][12];
             a[8] = itemIntLists[index][3][0];
@@ -3739,6 +3872,10 @@ public class LocalScript : NetworkBehaviour
         1 = movement increase
         2 = healing increase
         3 = searching increase
+        4 = vision increase
+        5 = damage increase
+        6 = spread decrease
+        7 = range increase
         */
         /*
         Rarity:
@@ -3760,6 +3897,17 @@ public class LocalScript : NetworkBehaviour
         AddBookItem("Healer", 2, 2, 5, new List<int>{}, 1, new List<float>{36, 14, 180, 116});
         AddBookItem("Medic", 3, 2, 15, new List<int>{4}, 2, new List<float>{40, 38, 172, 116});
         AddBookItem("Searcher", 7, 3, 1, new List<int>{}, 1, new List<float>{40, 40, 260, 160});
+        AddBookItem("Seer", 4, 4, 1, new List<int>{}, 1, new List<float>{44, 20, 188, 112});
+        AddBookItem("Carroter", 5, 4, 2, new List<int>{7}, 2, new List<float>{34, 24, 255, 112});
+        AddBookItem("Hurter", 3, 5, 5, new List<int>{}, 1, new List<float>{28, 35, 195, 116});
+        AddBookItem("Harmer", 4, 5, 10, new List<int>{9}, 2, new List<float>{18, 26, 210, 116});
+        AddBookItem("Damager", 5, 5, 15, new List<int>{10}, 3, new List<float>{40, 26, 245, 116});
+        AddBookItem("Aimer", 1, 6, -2, new List<int>{}, 1, new List<float>{30, 34, 168, 116});
+        AddBookItem("Marksman", 3, 6, -5, new List<int>{12}, 2, new List<float>{69, 17, 260, 116});
+        AddBookItem("Sharpshooter", 5, 6, -180, new List<int>{13}, 3, new List<float>{50, 26, 365, 116});
+        AddBookItem("Ranger", 2, 7, 1, new List<int>{}, 1, new List<float>{38, 38, 195, 116});
+        AddBookItem("Sniper", 3, 7, 3, new List<int>{15}, 2, new List<float>{34, 46, 190, 116});
+        AddBookItem("Longshot", 5, 7, 5, new List<int>{16}, 3, new List<float>{98, 24, 260, 116});
         yield return null;
     }
     void SetFormatSizeBook(GameObject obj1, GameObject obj2, int index) {
@@ -3797,7 +3945,7 @@ public class LocalScript : NetworkBehaviour
                 float slow = 0.01f;
                 for (int i = 0; i < searchLoops; i++)
                 {
-                    if (Keyboard.current != null && Keyboard.current.spaceKey.isPressed) {
+                    if ((Keyboard.current != null && Keyboard.current.spaceKey.isPressed) || (isMobile && Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame)) {
                         break;
                     }
                     yield return StartCoroutine(FlipBook(searchBook.GetComponent<Image>(), 1, 0));
@@ -3813,7 +3961,7 @@ public class LocalScript : NetworkBehaviour
                     bookItem.GetComponent<Image>().sprite = bookItemCostumeEmpty;
                     bookItemDescription.GetComponent<Image>().sprite = bookItemDescriptionEmpty;
                 } else {
-                    SetFormatSizeBook(bookItem, bookItemDescription, bookSearchYield - 1);
+                    SetFormatSizeBook(bookItem, bookItemDescription, bookSearchYield - 1); 
                     bookItem.GetComponent<Image>().sprite = bookItemCostumes[bookSearchYield - 1];
                     bookItemDescription.GetComponent<Image>().sprite = bookItemDescriptions[bookSearchYield - 1];
                 }
@@ -3822,7 +3970,7 @@ public class LocalScript : NetworkBehaviour
                 bookItem.SetActive(true);
                 bookItemDescription.SetActive(true);
                 slow *= 1.25f;
-                if (!(Keyboard.current != null && Keyboard.current.spaceKey.isPressed)) {
+                if (!((Keyboard.current != null && Keyboard.current.spaceKey.isPressed) || (isMobile && Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame))) {
                     yield return new WaitForSeconds(slow);
                 }
                 buttonClicked = 0;
@@ -4254,7 +4402,7 @@ public class LocalScript : NetworkBehaviour
         GameObject pain = Instantiate(toolIconPF, new Vector2(GRIDX[myPosition - 1], GRIDY[myPosition - 1]), Quaternion.Euler(0f, 0f, angleDeg));
         pain.GetComponent<SpriteRenderer>().sprite = painCostume;
         pain.transform.localScale = new Vector3(tileWidth * 10, tileHeight * 10, 1);
-        while (!(Mouse.current.leftButton.wasPressedThisFrame && mouseIndex != 0 || (Keyboard.current.upArrowKey.isPressed || Keyboard.current.downArrowKey.isPressed || Keyboard.current.rightArrowKey.isPressed || Keyboard.current.leftArrowKey.isPressed) || Keyboard.current.rKey.isPressed)) {
+        while (!(PointerPressed() && mouseIndex != 0 || (KeyPressed(Keyboard.current.upArrowKey, 0) || KeyPressed(Keyboard.current.downArrowKey, 1) || KeyPressed(Keyboard.current.rightArrowKey, 2) || KeyPressed(Keyboard.current.leftArrowKey, 3)) || Keyboard.current.rKey.isPressed)) {
             yield return null;
         }
         float totalTime = 0.5f;
@@ -4417,6 +4565,7 @@ public class LocalScript : NetworkBehaviour
         lineRenderer.positionCount = 2;
         lineRenderer.SetPosition(0, start);
         lineRenderer.SetPosition(1, end);
+        lineRenderer.widthMultiplier = tileWidth * 0.05f;
         lineRenderer.enabled = true;
     }
     int FindClosestTarget(Vector2 myCoords, int pNum) {
@@ -4518,7 +4667,7 @@ public class LocalScript : NetworkBehaviour
             while (distanceTraveled < goalDistance) {
                 for (int i = 0; i < speed; i++) {
                     if (distanceTraveled < goalDistance) {
-                        float DT = 1 * Time.deltaTime;
+                        float DT = Mathf.Min(tileWidth * Time.deltaTime, goalDistance - distanceTraveled);
                         bul.transform.position += (Vector3)(new Vector2(Mathf.Cos(angleDeg * Mathf.Deg2Rad), Mathf.Sin(angleDeg * Mathf.Deg2Rad)) * DT); //this may cause lagginess to change outcomes, best to implement a math calculation first
                         
                         distanceTraveled += DT;
@@ -4534,7 +4683,7 @@ public class LocalScript : NetworkBehaviour
                             if (closest > 0) {
                                 Vector2 diff = new Vector2(GRIDX[playerPositionList[closest - 1] - 1], GRIDY[playerPositionList[closest - 1] - 1]) - new Vector2(bul.transform.position.x, bul.transform.position.y);
                                 float targetAngleDeg = Mathf.Atan2(diff.y, diff.x) * Mathf.Rad2Deg;
-                                angleDeg += Mathf.DeltaAngle(angleDeg, targetAngleDeg) * homing * Time.deltaTime / 40;
+                                angleDeg += Mathf.DeltaAngle(angleDeg, targetAngleDeg) * homing * (DT / tileWidth) / 40;
                             }
                             /*if (distanceTraveled >= 2 * range * tileWidth) {
                                 if (stop == 0) {
@@ -5034,7 +5183,7 @@ public class LocalScript : NetworkBehaviour
                     if (closest > 0) {
                         Vector2 diff = new Vector2(GRIDX[playerPositionList[closest - 1] - 1], GRIDY[playerPositionList[closest - 1] - 1]) - bulPos;
                         float targetAngleDeg = Mathf.Atan2(diff.y, diff.x) * Mathf.Rad2Deg;
-                        angleDeg += Mathf.DeltaAngle(angleDeg, targetAngleDeg) * homing * distanceUnit / 40;
+                        angleDeg += Mathf.DeltaAngle(angleDeg, targetAngleDeg) * homing * (distanceUnit / tileWidth) / 40;
                     }
                     if (distanceTraveled >= 2 * range * tileWidth) {
                         if (stop == 0) {
@@ -5217,8 +5366,8 @@ public class LocalScript : NetworkBehaviour
         }
         float ghost = 1f;
         for (int i = 0; i < 255; i++) {
-            bul.transform.position += (Vector3)(new Vector2(Mathf.Cos(angleDeg * Mathf.Deg2Rad), Mathf.Sin(angleDeg * Mathf.Deg2Rad)) * coe * slowedSpeed * 0.5f * Time.deltaTime);
-            bul.transform.position += new Vector3(0f, slowedSpeed * 0.001f, 0f);
+            bul.transform.position += (Vector3)(new Vector2(Mathf.Cos(angleDeg * Mathf.Deg2Rad), Mathf.Sin(angleDeg * Mathf.Deg2Rad)) * coe * slowedSpeed * 0.5f * Time.deltaTime * tileWidth);
+            bul.transform.position += new Vector3(0f, slowedSpeed * 0.001f * tileHeight, 0f);
             int index = GetIndexFromWorldCoords(new Vector2(bul.transform.position.x, bul.transform.position.y));
             slowedSpeed *= 0.96f;
             ghost -= (1f / 255f);
@@ -5353,7 +5502,7 @@ public class LocalScript : NetworkBehaviour
             RenderLine(new Vector2(xIteration, yIteration), bulPos);
             int index = GetIndexFromWorldCoords(new Vector2(xIteration, yIteration));
             float myElevation = FindElevation(GRID[index - 1], 1);
-            float myVision = FindVision(GRID[index - 1], INVENTORY, myEffects, myEffectStrengths);
+            float myVision = FindVision(GRID[index - 1], INVENTORY, bookInventory, myEffects, myEffectStrengths);
             StartCoroutine(CreateFOVRaycast(new Vector3(xIteration, yIteration, Camera.main.nearClipPlane), myElevation, myVision, smokes, IS));
 
             yield return null;
@@ -5678,6 +5827,12 @@ public class LocalScript : NetworkBehaviour
         }
     }
     void OnInventoryElementClick(int index) {
+        if (!statsBookOpen) {
+            if (isMobile) {
+                pageFlipper.SetActive(true);
+                dPad2.SetActive(false);
+            }
+        }
         StartCoroutine(ToggleStatsBook(true, index + 1));
     }
     void OnBookInventoryElementClick(int index) {
@@ -5845,7 +6000,7 @@ public class LocalScript : NetworkBehaviour
     bool replaying6 = false;
     bool replaying7 = false;
     bool replaying8 = false;
-    IEnumerator ReplayEnemyAction() {
+    IEnumerator ReplayEnemyAction(bool justChecking) {
         //Debug.Log("Replayable: " + replayable);
         bool compoundBool = replayable2 && (CountTrues(enemyHealthsVisible) >= 1); //compoundBool = replayable2 && at least one enemy health is showing
         //Note to self: enemyHealthsVisible[myPlayerNum - 1] will always be false
@@ -5874,260 +6029,272 @@ public class LocalScript : NetworkBehaviour
         bool enemyActioned = false;
         List<int> PDH = new List<int>(playersDeltaHealth);
         List<int> EWO = new List<int>(effectsWornOff);
-        if (initReplayable9) {
-            localReplaying9 = true;
-            UpdateInventory(prevInv);
-            Debug.Log("Update Inventory with prevInv");
-            //yield return new WaitForSeconds(1);
-        }
-        if (initReplayable6 && !initReplaying6 && !initReplaying) {
-            if (EWO.Contains(2)) {
-                replaying6 = true;
-                localReplaying6 = true;
-                ewo2 = true;
-                yield return StartCoroutine(VisionHouse(0, smokes, false, prevEnemyEffects2, 0, 0, prevPlayerPositionList, prevMyEffects, prevMyEffectStrengths)); //prevEnemyEffects is for enemy using and prevEnemyEffects2 is for enemy wearing off
-            }
-            if (EWO.Contains(6)) {
-                replaying6 = true;
-                localReplaying6 = true;
-                yield return StartCoroutine(VitalsStatus(myPlayerNum, prevMyEffects, 2, 1, enemyHealthsVisible, null)); //the list int 6 thing is lowkey a placeholder/life hack
-                
-            }
-            if (initR6Smoke) {
-                replaying6 = true;
-                localReplaying6 = true;
-                LR6Smoke = true;
-                if (EAMemory != null && EAMemory[0] != 0 && EAMemory[0] != myPlayerNum) { //\C
-                    if (Mathf.RoundToInt(EAMemory[31]) == 1) {
-                        smokeThrown = true;
-                    }
-                }
-                if (!smokeThrown) {
-                    int enemyPosition = 0;
-                    int EA20 = 0;
-                    int EA0 = 0;
-                    if (EAMemory != null && EAMemory[0] != 0 && EAMemory[0] != myPlayerNum) { //\C
-                        enemyPosition = playerPositionList[Mathf.RoundToInt(EAMemory[0]) - 1];
-                        EA20 = Mathf.RoundToInt(EAMemory[20]);
-                        EA0 = Mathf.RoundToInt(EAMemory[0]);
-                        if (Mathf.RoundToInt(EAMemory[20]) == 1) {
-                            enemyPosition = Mathf.RoundToInt(EAMemory[21]);
-                        }
-                    }
-                    yield return StartCoroutine(ShowPrevSmokes(ewo2, localReplaying4, EA20, EA0, prevSmokes2, enemyPosition));
-                    yield return StartCoroutine(PlayerObjectEffects(myPlayerNum, myEffects, prevSmokes2));
-                }
-            }
-            if (localReplaying6) {
-                yield return new WaitForSeconds(0.2f);
-            }
-        }
-        if (initReplayable5 && !initReplaying5) {
-            replaying5 = true;
-            yield return StartCoroutine(AnimateAirdrop(prevAirdropPos, prevAirdropIndex));
-            replaying5 = false;
-        }
-        
-        if (compoundBool) {
-            if (!replaying2) {
-                replaying2 = true;
-                localReplaying2 = true;
-                foreach (int player in PDH) {
-                    if (player != myPlayerNum) {
-                        if (enemyHealthsVisible[player - 1]) {
-                            StartCoroutine(UpdateEnemyHealthText(player - 1, prevHealths[player - 1], prevMaxHealths[player - 1]));
-                        }
-                    }
-                }
-            }
-        }
-        Debug.Log("initR3: " + initReplayable3);
-        if (initReplayable3 == 1 || initReplayable3 == 2 || initReplayable3 == 3 || initReplayable3 == 4) {
-            if (!replaying3) {
-                replaying3 = true;
-                localReplaying3 = true;
-                List<List<List<float>>> trapsTemp = CloneLLLF(traps);
-                trapsTemp[prevTrapPosition - 1] = prevListTraps;
-                yield return StartCoroutine(RenderTraps(trapsTemp));
-                if (initReplayable3 == 1 || initReplayable3 == 3) {
-                    UpdateHealthText(Mathf.RoundToInt(pseudoHealth), Mathf.RoundToInt(pseudoMaxHealth));
-                }
-            }
-        }
-        Debug.Log("replayable4: " + replayable4);
-        if (replayable4 && !replaying4) {  //change replayable4 to initReplayable4?
-            //if (EAMemory[0] == 0) { //temporary solution
-                replaying4 = true;
-                localReplaying4 = true;
-                Debug.Log("prevEnemyEffected: " + prevEnemyEffected);
-                Debug.Log("EAMEMORY[21]: " + EAMemory[21]);
-                int enPos = playerPositionList[prevEnemyEffected - 1];
-                if (EAMemory[20] == 1) {
-                    enPos = Mathf.RoundToInt(EAMemory[21]);
-                }
-                Debug.Log("Invis: " + prevEnemyEffects2[prevEnemyEffected - 1].Contains(1));
-                StartCoroutine(EnemyVisible(visionGrid, playerList[prevEnemyEffected - 1], enPos, prevEnemyEffects2[prevEnemyEffected - 1].Contains(1))); //use prevVisionGrid
-                Debug.Log("hide enemy");
+        if (!justChecking) {
+            if (initReplayable9) {
+                localReplaying9 = true;
+                UpdateInventory(prevInv);
+                Debug.Log("Update Inventory with prevInv");
                 //yield return new WaitForSeconds(1);
-                boring = true;
-                yield return new WaitForSeconds(0.2f); //\A
-            //}
-        }
-        bool initCF = changedFrozen;
-        int initFT = frozenTurns;
-        if (initCF) {
-            if (initFT > 0) {
-                playerList[myPlayerNum - 1].GetComponent<SpriteRenderer>().sprite = playerCostumes[0];
             }
-        }
-        if (initReplayable7 && !replaying7) {
-            replaying7 = true;
-            localReplaying7 = true;
-        }
-        if (initReplayable8 && !replaying8) {
-            replaying8 = true;
-            localReplaying8 = true;
-            UpdateGases(prevGas);
-        }
-        //Debug.Log("replayable8 is " + replayable8);
-        if (replayable && !replaying) {
-            replaying = true;
-            Debug.Log("Replaying");
-            Debug.Log("EAMem[0] = " + EAMemory[0]);
-            if (EAMemory != null && EAMemory[0] != 0 && EAMemory[0] != myPlayerNum) { //\C
-            //if (EAMemory != null && EAMemory[0] != myPlayerNum) {
-                Debug.Log("REPLAYING");
-                Debug.Log("LR4: " + localReplaying4);
-                if (Mathf.RoundToInt(EAMemory[31]) == 1) {
-                    smokeThrown = true;
+            if (initReplayable6 && !initReplaying6 && !initReplaying) {
+                if (EWO.Contains(2)) {
+                    replaying6 = true;
+                    localReplaying6 = true;
+                    ewo2 = true;
+                    yield return StartCoroutine(VisionHouse(0, smokes, false, prevEnemyEffects2, 0, 0, prevPlayerPositionList, prevMyEffects, prevMyEffectStrengths)); //prevEnemyEffects is for enemy using and prevEnemyEffects2 is for enemy wearing off
                 }
-                yield return StartCoroutine(EnemyAction(EAMemory, EBMemory, EMMemory, ELDMemory, ELMDMemory, TIMemory, SIMemory, true, localReplaying4, ewo2, smokeThrown, LR6Smoke, localReplaying7, result => {
-                    boring = result;
-                    /*if (!boring) {
-                        Debug.Log("Boring1");
-                    }*/
-                }));
-                enemyActioned = true;
-            } else {
-                if (localReplaying2 || localReplaying3 || localReplaying4) { //\B
-                    yield return new WaitForSeconds(0.2f); //\A
+                if (EWO.Contains(6)) {
+                    replaying6 = true;
+                    localReplaying6 = true;
+                    yield return StartCoroutine(VitalsStatus(myPlayerNum, prevMyEffects, 2, 1, enemyHealthsVisible, null)); //the list int 6 thing is lowkey a placeholder/life hack
+                    
                 }
-                boring = true;
-            }
-            replaying = false;
-            if (boring) {
-                if (localReplaying2 || localReplaying3 || localReplaying4) { //\B
-                    yield return new WaitForSeconds(0.3f); //calculated carefully based on the contents of EnemyAction
+                if (initR6Smoke) {
+                    replaying6 = true;
+                    localReplaying6 = true;
+                    LR6Smoke = true;
+                    if (EAMemory != null && EAMemory[0] != 0 && EAMemory[0] != myPlayerNum) { //\C
+                        if (Mathf.RoundToInt(EAMemory[31]) == 1) {
+                            smokeThrown = true;
+                        }
+                    }
+                    if (!smokeThrown) {
+                        int enemyPosition = 0;
+                        int EA20 = 0;
+                        int EA0 = 0;
+                        if (EAMemory != null && EAMemory[0] != 0 && EAMemory[0] != myPlayerNum) { //\C
+                            enemyPosition = playerPositionList[Mathf.RoundToInt(EAMemory[0]) - 1];
+                            EA20 = Mathf.RoundToInt(EAMemory[20]);
+                            EA0 = Mathf.RoundToInt(EAMemory[0]);
+                            if (Mathf.RoundToInt(EAMemory[20]) == 1) {
+                                enemyPosition = Mathf.RoundToInt(EAMemory[21]);
+                            }
+                        }
+                        yield return StartCoroutine(ShowPrevSmokes(ewo2, localReplaying4, EA20, EA0, prevSmokes2, enemyPosition));
+                        yield return StartCoroutine(PlayerObjectEffects(myPlayerNum, myEffects, prevSmokes2));
+                    }
+                }
+                if (localReplaying6) {
+                    yield return new WaitForSeconds(0.2f);
                 }
             }
-        } else {
-            if (localReplaying2 || localReplaying3 || localReplaying4) {
-                yield return new WaitForSeconds(0.5f);
+            if (initReplayable5 && !initReplaying5) {
+                replaying5 = true;
+                yield return StartCoroutine(AnimateAirdrop(prevAirdropPos, prevAirdropIndex));
+                replaying5 = false;
             }
-        }
-        if (localReplaying9) {
-            if (!enemyActioned) {
-                yield return new WaitForSeconds(0.2f); //\A
-                List<InventoryItem> prevPrevInv = new List<InventoryItem>(prevInv);
-                if (R9Mode == 1) {
-                    List<int> broken = DecreaseDurabilityInInv(prevInv, 2, 0);
-                    NotifyBrokenItems(prevInv, broken);
-                } else if (R9Mode == 2) {
-                    List<int> totalBroken = new List<int>();
-                    for (int i = 0; i < prevListTraps.Count; i++) {
-                        List<float> currentTrap = prevListTraps[i];
-                        if (currentTrap[0] != myPlayerNum) {
-                            if (currentTrap[1] == 1) {
-                                List<int> broken = DecreaseDurabilityInInv(prevInv, 1, currentTrap[2]);
-                                totalBroken.AddRange(broken);
-                                RemoveFromInvAt(prevInv, broken);
+            
+            if (compoundBool) {
+                if (!replaying2) {
+                    replaying2 = true;
+                    localReplaying2 = true;
+                    foreach (int player in PDH) {
+                        if (player != myPlayerNum) {
+                            if (enemyHealthsVisible[player - 1]) {
+                                StartCoroutine(UpdateEnemyHealthText(player - 1, prevHealths[player - 1], prevMaxHealths[player - 1]));
                             }
                         }
                     }
-                    NotifyBrokenItems(prevPrevInv, totalBroken);
                 }
-                prevInv = prevPrevInv;
             }
-            UpdateInventory(INVENTORY);
-        }
-        if (localReplaying7) {
-            if (!enemyActioned) {
-                UpdateHealthText(Mathf.RoundToInt(pseudoHealth), Mathf.RoundToInt(pseudoMaxHealth));
-                yield return new WaitForSeconds(0.2f); //\A
-                UpdateHealthText(HEALTH, maxHealth);
-            }
-            StartCoroutine(CreateMessageText("Gas is hurting you!", -100, -250, 1, 0, false, false));
-            StartCoroutine(PlaySound(sounds[69]));
-            replaying7 = false;
-        }
-        if (localReplaying8) {
-            if (!(enemyActioned || (localReplaying7 && !enemyActioned))) {
-                yield return new WaitForSeconds(0.2f); //\A
-            }
-            
-            StartCoroutine(CreateMessageText("Gas is closing in!", 250, 250, 1, 0, true, false));
-            StartCoroutine(PlaySound(sounds[68]));
-            UpdateGases(CloneNLF(GAS));
-            replaying8 = false;
-        }
-        if (localReplaying6) {
-            yield return new WaitForSeconds(0.2f);
-            if (EWO.Contains(2)) {
-                yield return StartCoroutine(VisionHouse(0, smokes, false, enemyEffects, 0, 0, playerPositionList, myEffects, myEffectStrengths));
-            }
-            if (EWO.Contains(6)) {
-                yield return StartCoroutine(VitalsStatus(myPlayerNum, myEffects, 1, 1, enemyHealthsVisible, null));
-            }
-            if (LR6Smoke) {
-                //yield return new WaitForSeconds(0.2f);
-                yield return StartCoroutine(UpdateIsSmoked(smokes, false));
-                yield return StartCoroutine(VisionHouse(0, smokes, false, enemyEffects, 0, 0, playerPositionList, myEffects, myEffectStrengths));
-                Debug.Log("LR6Smoke");
-                //if (!enemyActioned) {
-                yield return StartCoroutine(PlayerObjectEffects(myPlayerNum, myEffects, smokes));
-                //}
-            }
-            replaying6 = false;
-        }
-        Debug.Log("boring: " + boring);
-        if (initCF) {
-            if (initFT > 0) {
-                StartCoroutine(PlaySound(sounds[45]));
-                playerList[myPlayerNum - 1].GetComponent<SpriteRenderer>().sprite = playerCostumes[2];
-            }
-        }
-        if (localReplaying3) {
-            //Debug.Log("Stepping on trap mode 2");
-            if (initReplayable3 == 1 || initReplayable3 == 3) {
-                yield return StartCoroutine(SteppingOnTrap(2, 1, prevListTraps, prevTrapPosition, null));
-            } else if (initReplayable3 == 2 || initReplayable3 == 4) {
-                yield return StartCoroutine(TrapClient(2, 1, prevTrapPlayerNum, prevTrapPosition, prevRemovedTraps.ToArray(), prevListTraps));
-                //if (prevRemovedTraps.Count > 0)
-                StartCoroutine(RenderTraps(traps));
-
-            }
-            replaying3 = false;
-        }
-        if (localReplaying2) {
-            foreach (int player in PDH) {
-                if (player != myPlayerNum) {
-                    if (enemyHealthsVisible[player - 1]) {
-                        StartCoroutine(UpdateEnemyHealthText(player - 1, healths[player - 1], maxHealths[player - 1]));
+            Debug.Log("initR3: " + initReplayable3);
+            if (initReplayable3 == 1 || initReplayable3 == 2 || initReplayable3 == 3 || initReplayable3 == 4) {
+                if (!replaying3) {
+                    replaying3 = true;
+                    localReplaying3 = true;
+                    List<List<List<float>>> trapsTemp = CloneLLLF(traps);
+                    trapsTemp[prevTrapPosition - 1] = prevListTraps;
+                    yield return StartCoroutine(RenderTraps(trapsTemp));
+                    if (initReplayable3 == 1 || initReplayable3 == 3) {
+                        UpdateHealthText(Mathf.RoundToInt(pseudoHealth), Mathf.RoundToInt(pseudoMaxHealth));
                     }
                 }
             }
-            replaying2 = false;
-        } 
-        if (localReplaying4) {
-            StartCoroutine(EnemyVisible(visionGrid, playerList[prevEnemyEffected - 1], playerPositionList[prevEnemyEffected - 1], enemyEffects[prevEnemyEffected - 1].Contains(1)));
-            Debug.Log("show enemy");
-            replaying4 = false;
-        }
-        if (!compoundBool && initReplayable3 == 0) {
-            if (initReplayable && !initReplaying && !localReplaying4) {
-                if (boring) {
-                    StartCoroutine(NothingInteresting());
+            Debug.Log("replayable4: " + replayable4);
+            if (replayable4 && !replaying4) {  //change replayable4 to initReplayable4?
+                //if (EAMemory[0] == 0) { //temporary solution
+                    replaying4 = true;
+                    localReplaying4 = true;
+                    Debug.Log("prevEnemyEffected: " + prevEnemyEffected);
+                    Debug.Log("EAMEMORY[21]: " + EAMemory[21]);
+                    int enPos = playerPositionList[prevEnemyEffected - 1];
+                    if (EAMemory[20] == 1) {
+                        enPos = Mathf.RoundToInt(EAMemory[21]);
+                    }
+                    Debug.Log("Invis: " + prevEnemyEffects2[prevEnemyEffected - 1].Contains(1));
+                    StartCoroutine(EnemyVisible(visionGrid, playerList[prevEnemyEffected - 1], enPos, prevEnemyEffects2[prevEnemyEffected - 1].Contains(1))); //use prevVisionGrid
+                    Debug.Log("hide enemy");
+                    //yield return new WaitForSeconds(1);
+                    boring = true;
+                    yield return new WaitForSeconds(0.2f); //\A
+                //}
+            }
+            bool initCF = changedFrozen;
+            int initFT = frozenTurns;
+            if (initCF) {
+                if (initFT > 0) {
+                    playerList[myPlayerNum - 1].GetComponent<SpriteRenderer>().sprite = playerCostumes[0];
                 }
+            }
+            if (initReplayable7 && !replaying7) {
+                replaying7 = true;
+                localReplaying7 = true;
+            }
+            if (initReplayable8 && !replaying8) {
+                replaying8 = true;
+                localReplaying8 = true;
+                UpdateGases(prevGas);
+            }
+            //Debug.Log("replayable8 is " + replayable8);
+            if (replayable && !replaying) {
+                replaying = true;
+                Debug.Log("Replaying");
+                Debug.Log("EAMem[0] = " + EAMemory[0]);
+                if (EAMemory != null && EAMemory[0] != 0 && EAMemory[0] != myPlayerNum) { //\C
+                //if (EAMemory != null && EAMemory[0] != myPlayerNum) {
+                    Debug.Log("REPLAYING");
+                    Debug.Log("LR4: " + localReplaying4);
+                    if (Mathf.RoundToInt(EAMemory[31]) == 1) {
+                        smokeThrown = true;
+                    }
+                    yield return StartCoroutine(EnemyAction(EAMemory, EBMemory, EMMemory, ELDMemory, ELMDMemory, TIMemory, SIMemory, true, localReplaying4, ewo2, smokeThrown, LR6Smoke, localReplaying7, result => {
+                        boring = result;
+                        /*if (!boring) {
+                            Debug.Log("Boring1");
+                        }*/
+                    }));
+                    enemyActioned = true;
+                } else {
+                    if (localReplaying2 || localReplaying3 || localReplaying4) { //\B
+                        yield return new WaitForSeconds(0.2f); //\A
+                    }
+                    boring = true;
+                }
+                replaying = false;
+                if (boring) {
+                    if (localReplaying2 || localReplaying3 || localReplaying4) { //\B
+                        yield return new WaitForSeconds(0.3f); //calculated carefully based on the contents of EnemyAction
+                    }
+                }
+            } else {
+                if (localReplaying2 || localReplaying3 || localReplaying4) {
+                    yield return new WaitForSeconds(0.5f);
+                }
+            }
+            if (localReplaying9) {
+                if (!enemyActioned) {
+                    yield return new WaitForSeconds(0.2f); //\A
+                    List<InventoryItem> prevPrevInv = new List<InventoryItem>(prevInv);
+                    if (R9Mode == 1) {
+                        List<int> broken = DecreaseDurabilityInInv(prevInv, 2, 0);
+                        NotifyBrokenItems(prevInv, broken);
+                    } else if (R9Mode == 2) {
+                        List<int> totalBroken = new List<int>();
+                        for (int i = 0; i < prevListTraps.Count; i++) {
+                            List<float> currentTrap = prevListTraps[i];
+                            if (currentTrap[0] != myPlayerNum) {
+                                if (currentTrap[1] == 1) {
+                                    List<int> broken = DecreaseDurabilityInInv(prevInv, 1, currentTrap[2]);
+                                    totalBroken.AddRange(broken);
+                                    RemoveFromInvAt(prevInv, broken);
+                                }
+                            }
+                        }
+                        NotifyBrokenItems(prevPrevInv, totalBroken);
+                    }
+                    prevInv = prevPrevInv;
+                }
+                UpdateInventory(INVENTORY);
+            }
+            if (localReplaying7) {
+                if (!enemyActioned) {
+                    UpdateHealthText(Mathf.RoundToInt(pseudoHealth), Mathf.RoundToInt(pseudoMaxHealth));
+                    yield return new WaitForSeconds(0.2f); //\A
+                    UpdateHealthText(HEALTH, maxHealth);
+                }
+                StartCoroutine(CreateMessageText("Gas is hurting you!", -100, -250, 1, 0, false, false));
+                StartCoroutine(PlaySound(sounds[69]));
+                replaying7 = false;
+            }
+            if (localReplaying8) {
+                if (!(enemyActioned || (localReplaying7 && !enemyActioned))) {
+                    yield return new WaitForSeconds(0.2f); //\A
+                }
+                
+                StartCoroutine(CreateMessageText("Gas is closing in!", 250, 250, 1, 0, true, false));
+                StartCoroutine(PlaySound(sounds[68]));
+                UpdateGases(CloneNLF(GAS));
+                replaying8 = false;
+            }
+            if (localReplaying6) {
+                yield return new WaitForSeconds(0.2f);
+                if (EWO.Contains(2)) {
+                    yield return StartCoroutine(VisionHouse(0, smokes, false, enemyEffects, 0, 0, playerPositionList, myEffects, myEffectStrengths));
+                }
+                if (EWO.Contains(6)) {
+                    yield return StartCoroutine(VitalsStatus(myPlayerNum, myEffects, 1, 1, enemyHealthsVisible, null));
+                }
+                if (LR6Smoke) {
+                    //yield return new WaitForSeconds(0.2f);
+                    yield return StartCoroutine(UpdateIsSmoked(smokes, false));
+                    yield return StartCoroutine(VisionHouse(0, smokes, false, enemyEffects, 0, 0, playerPositionList, myEffects, myEffectStrengths));
+                    Debug.Log("LR6Smoke");
+                    //if (!enemyActioned) {
+                    yield return StartCoroutine(PlayerObjectEffects(myPlayerNum, myEffects, smokes));
+                    //}
+                }
+                replaying6 = false;
+            }
+            Debug.Log("boring: " + boring);
+            if (initCF) {
+                if (initFT > 0) {
+                    StartCoroutine(PlaySound(sounds[45]));
+                    playerList[myPlayerNum - 1].GetComponent<SpriteRenderer>().sprite = playerCostumes[2];
+                }
+            }
+            if (localReplaying3) {
+                //Debug.Log("Stepping on trap mode 2");
+                if (initReplayable3 == 1 || initReplayable3 == 3) {
+                    yield return StartCoroutine(SteppingOnTrap(2, 1, prevListTraps, prevTrapPosition, null));
+                } else if (initReplayable3 == 2 || initReplayable3 == 4) {
+                    yield return StartCoroutine(TrapClient(2, 1, prevTrapPlayerNum, prevTrapPosition, prevRemovedTraps.ToArray(), prevListTraps));
+                    //if (prevRemovedTraps.Count > 0)
+                    StartCoroutine(RenderTraps(traps));
+
+                }
+                replaying3 = false;
+            }
+            if (localReplaying2) {
+                foreach (int player in PDH) {
+                    if (player != myPlayerNum) {
+                        if (enemyHealthsVisible[player - 1]) {
+                            StartCoroutine(UpdateEnemyHealthText(player - 1, healths[player - 1], maxHealths[player - 1]));
+                        }
+                    }
+                }
+                replaying2 = false;
+            } 
+            if (localReplaying4) {
+                StartCoroutine(EnemyVisible(visionGrid, playerList[prevEnemyEffected - 1], playerPositionList[prevEnemyEffected - 1], enemyEffects[prevEnemyEffected - 1].Contains(1)));
+                Debug.Log("show enemy");
+                replaying4 = false;
+            }
+        }
+        bool showMR = false;
+        if (!compoundBool && initReplayable3 == 0) {
+            if (initReplayable && !initReplaying && !localReplaying4) { //check where these variables are set above
+                if (justChecking) {
+                    showMR = true;
+                } else {
+                    if (boring) {
+                        StartCoroutine(NothingInteresting());
+                    }
+                }
+            }
+        }
+        if (justChecking) {
+            if (isMobile) {
+                mobileReplay.SetActive(showMR);
             }
         }
         yield return null;
@@ -6547,6 +6714,9 @@ public class LocalScript : NetworkBehaviour
         } else if (mode == 2) {
             yield return StartCoroutine(VitalsStatus(BS.playerNum, BS.botEffects, 1, 2, BS.playerHealthsVisible, BS));
         }
+        if (isMobile) {
+            yield return StartCoroutine(ReplayEnemyAction(true));
+        }
         yield return null;
     }
     int ESRAWConfirm = 0;
@@ -6600,6 +6770,9 @@ public class LocalScript : NetworkBehaviour
             StartCoroutine(PlayerObjectEffects(n, enemyEffects[n - 1], smokes));
             NTCCEConfirm = true;
             ConfirmESRServerRpc(n, mode, transmitter);
+            if (isMobile) {
+                StartCoroutine(ReplayEnemyAction(true));
+            }
         }
     }
     [ServerRpc(RequireOwnership = false)]
@@ -6695,6 +6868,9 @@ public class LocalScript : NetworkBehaviour
                 StartCoroutine(UpdateEnemyHealthText(pnum - 1, healths[pnum - 1], maxHealths[pnum - 1]));
             }
         }
+        if (isMobile) {
+            StartCoroutine(ReplayEnemyAction(true));
+        }
     }
     IEnumerator PlayerObjectEffects(int num, List<int> e, List<float> s) {
         if (num == myPlayerNum) {
@@ -6747,6 +6923,9 @@ public class LocalScript : NetworkBehaviour
                 replayable6 = true;
                 R6Smoke = true;
                 StartCoroutine(UpdateIsSmoked(smokes, true));
+                if (isMobile) {
+                    StartCoroutine(ReplayEnemyAction(true));
+                }
             }
         } else if (mode == 2) {
             if (killed.Count > 0) {
@@ -6781,6 +6960,9 @@ public class LocalScript : NetworkBehaviour
                 //Debug.Log("prevSmokes2 is set");
                 replayable6 = true;
                 R6Smoke = true;
+                if (isMobile) {
+                    StartCoroutine(ReplayEnemyAction(true));
+                }
             }
             for (int i = 0; i < s.Length; i++) {
                 smokes[s[i]] = -1;
@@ -6873,6 +7055,9 @@ public class LocalScript : NetworkBehaviour
         if (replayable5) {
             replayable5 = false;
         }
+        if (isMobile) {
+            StartCoroutine(ReplayEnemyAction(true));
+        }
         ConfirmR5ServerRpc(n);
     }
     [ServerRpc(RequireOwnership = false)]
@@ -6942,6 +7127,9 @@ public class LocalScript : NetworkBehaviour
         }
         if (prevPlayer != 0) {
             HealthsHouse(prevPlayer, hp, maxHp, false, 2);
+        }
+        if (isMobile) {
+            yield return StartCoroutine(ReplayEnemyAction(true));
         }
         if (newTurn == myPlayerNum) {
             //Debug.Log("Before R5");
@@ -7094,6 +7282,9 @@ public class LocalScript : NetworkBehaviour
             prevGas = new List<float>(prevGas1);
             replayable8 = true;
             prevGas1 = CloneNLF(GAS);
+            if (isMobile) {
+                yield return StartCoroutine(ReplayEnemyAction(true));
+            }
         }
         gasChanged = false;
         UpdateGases(CloneNLF(GAS));
@@ -7347,6 +7538,9 @@ public class LocalScript : NetworkBehaviour
             }
             Debug.Log("replayable is true");
         }
+        if (isMobile) {
+            yield return StartCoroutine(ReplayEnemyAction(true));
+        }
         yield return null;
     }
     void ShowMovesText(float m) {
@@ -7432,6 +7626,9 @@ public class LocalScript : NetworkBehaviour
             moves += ChangeMovesEffects(myEffects, myEffectStrengths);
             moves += FindHighestBookEffectAmt(bookInventory, 1); 
             //yield return StartCoroutine(ChangeMoves());
+            if (isMobile) {
+                dPadA.SetActive(true);
+            }
             if (LocalScript.gamemode == 5) {
                 if (TURNS.Value == 1) {
                     yield return StartCoroutine(CreateMessageText("Welcome to Searchuse, a tactical, strategical turn-based game that promotes the use of intel to defeat the opponent. (Click to continue)", 100, 100, 2, 1, false, true));
@@ -7439,7 +7636,7 @@ public class LocalScript : NetworkBehaviour
                     TuIList[0].SetActive(true);
                     yield return StartCoroutine(CreateMessageText("Use the arrow keys to move", 100, 100, 2, 2, false, true));
                     //TuIList[0].SetActive(false);
-                    while ((Keyboard.current.upArrowKey.isPressed || Keyboard.current.downArrowKey.isPressed || Keyboard.current.rightArrowKey.isPressed || Keyboard.current.leftArrowKey.isPressed)) {
+                    while ((KeyPressed(Keyboard.current.upArrowKey, 0) || KeyPressed(Keyboard.current.downArrowKey, 1) || KeyPressed(Keyboard.current.rightArrowKey, 2) || KeyPressed(Keyboard.current.leftArrowKey, 3))) {
                         yield return null;
                     }
                 } else if (TURNS.Value == 2) {
@@ -7472,14 +7669,14 @@ public class LocalScript : NetworkBehaviour
                         } else if (moves == 4) {
                             HighlightTutorialArrows(new List<int>{3});
                             //yield return StartCoroutine(CreateMessageText("Now right again", 100, 100, 2, 5, false, true));
-                            while (!(Keyboard.current.rightArrowKey.isPressed)) {
+                            while (!(KeyPressed(Keyboard.current.rightArrowKey, 2))) {
                                 yield return null;
                             }
                             yield return StartCoroutine(Move(new List<int>{1, 2, 4}, new List<int>{3}));
                         } else if (moves == 2) {
                             HighlightTutorialArrows(new List<int>{1});
                             //yield return StartCoroutine(CreateMessageText("And lastly up", 100, 100, 2, 3, false, true));
-                            while (!(Keyboard.current.upArrowKey.isPressed)) {
+                            while (!(KeyPressed(Keyboard.current.upArrowKey, 0))) {
                                 yield return null;
                             }
                             yield return StartCoroutine(Move(new List<int>{2, 3, 4}, new List<int>{1}));
@@ -7497,13 +7694,13 @@ public class LocalScript : NetworkBehaviour
                             yield return StartCoroutine(Move(new List<int>{1, 3, 4}, new List<int>{2}));
                         } else if (moves == 3) {
                             HighlightTutorialArrows(new List<int>{3});
-                            while (!(Keyboard.current.rightArrowKey.isPressed)) {
+                            while (!(KeyPressed(Keyboard.current.rightArrowKey, 2))) {
                                 yield return null;
                             }
                             yield return StartCoroutine(Move(new List<int>{1, 2, 4}, new List<int>{3}));
                         } else if (moves == 2) {
                             HighlightTutorialArrows(new List<int>{1});
-                            while (!(Keyboard.current.upArrowKey.isPressed)) {
+                            while (!(KeyPressed(Keyboard.current.upArrowKey, 0))) {
                                 yield return null;
                             }
                             yield return StartCoroutine(Move(new List<int>{2, 3, 4}, new List<int>{1}));
@@ -7617,6 +7814,9 @@ public class LocalScript : NetworkBehaviour
             }
             while (moving) {
                 yield return null;
+            }
+            if (isMobile) {
+                dPadA.SetActive(false);
             }
             if (LocalScript.gamemode == 5 && TURNS.Value == 1) {
                 yield return StartCoroutine(CreateMessageText("You've moved onto a Mountain! This allows you to see farther. (Click to continue)", 100, 100, 2, 1, false, true));
@@ -7857,6 +8057,9 @@ public class LocalScript : NetworkBehaviour
                 TrapServerRpc(BS.playerNum, pos, removedTraps.ToArray(), mode2);
             }
         }
+        if (isMobile) {
+            yield return StartCoroutine(ReplayEnemyAction(true));
+        }
         yield return null;
     }
     IEnumerator ExplodeTrap(int pos, List<float> currentTrap) {
@@ -7937,6 +8140,9 @@ public class LocalScript : NetworkBehaviour
             } else if (removedTraps.Length > 1) {
                 StartCoroutine(CreateMessageText("The enemy stepped on " + removedTraps.Length + " traps belonging to others!", 300, 200, 1, 0, false, false));
             }
+        }
+        if (isMobile) {
+            yield return StartCoroutine(ReplayEnemyAction(true));
         }
         yield return null;
     }
@@ -8044,7 +8250,7 @@ public class LocalScript : NetworkBehaviour
     }
     IEnumerator Vision(float addVision, List<float> s, bool setIsSmoked, List<int> fx, List<int> fxs)
     {  
-        visionGrid = GetVisionList(addVision, s, setIsSmoked, 1, null, fx, fxs, INVENTORY, myPosition);
+        visionGrid = GetVisionList(addVision, s, setIsSmoked, 1, null, fx, fxs, INVENTORY, bookInventory, myPosition);
         /*yield return StartCoroutine(GetVisionList(addVision, s, 1, null, fx, fxs, result =>{ 
             visionGrid = result;
         }));*/
@@ -8094,10 +8300,10 @@ public class LocalScript : NetworkBehaviour
         return retVal;
     }
     //public IEnumerator GetVisionList(float addVision, List<float> s, int mode, BotScript BS, List<int> fx, List<int> fxs, System.Action<List<int>> callback)
-    public List<int> GetVisionList(float addVision, List<float> s, bool setIsSmoked, int mode, BotScript BS, List<int> fx, List<int> fxs, List<InventoryItem> inv, int pos) 
+    public List<int> GetVisionList(float addVision, List<float> s, bool setIsSmoked, int mode, BotScript BS, List<int> fx, List<int> fxs, List<InventoryItem> inv, List<int> bInv, int pos) 
     {
         float v = 0;
-        v = FindVision(GRID[pos - 1], inv, fx, fxs);
+        v = FindVision(GRID[pos - 1], inv, bInv, fx, fxs);
         v += addVision;
         if (mode == 1) {
             VISION = v;
@@ -9339,6 +9545,10 @@ public class LocalScript : NetworkBehaviour
                 spawnPos.z = 0;
                 GameObject smokeClone = Instantiate(smokePrefab, spawnPos, Quaternion.identity);
                 smokeClone.transform.SetParent(smokeFolder.transform, true);
+                Vector3 newScale = smokeClone.transform.localScale;
+                newScale.x = tileWidth * 0.9f;
+                newScale.y = tileHeight * 0.9f;
+                smokeClone.transform.localScale = newScale;
             }
         }
         yield return null;
@@ -9349,6 +9559,10 @@ public class LocalScript : NetworkBehaviour
             spawnPos.z = 0;
             GameObject gasClone = Instantiate(smokePrefab, spawnPos, Quaternion.identity);
             gasClone.transform.SetParent(gasFolder.transform, true);
+            Vector3 newScale = gasClone.transform.localScale;
+            newScale.x = tileWidth * 0.9f;
+            newScale.y = tileHeight * 0.9f;
+            gasClone.transform.localScale = newScale;
             Color c = gasClone.GetComponent<SpriteRenderer>().color;
             c.a = 0f;
             gasClone.GetComponent<SpriteRenderer>().color = c;
@@ -9386,7 +9600,7 @@ public class LocalScript : NetworkBehaviour
         }
         return retList;
     }
-    float FindVision(int terrain, List<InventoryItem> inv, List<int> fx, List<int> fxs)
+    float FindVision(int terrain, List<InventoryItem> inv, List<int> bInv, List<int> fx, List<int> fxs)
     {
         float returnVal = baseVision;
         if (terrain == 2)
@@ -9427,6 +9641,7 @@ public class LocalScript : NetworkBehaviour
             }
         }
         returnVal += AddArmorVisions(inv);
+        returnVal += FindHighestBookEffectAmt(bInv, 4);
         return returnVal;
     }
     public float FindElevation(int terrain, int mode)
@@ -9461,13 +9676,16 @@ public class LocalScript : NetworkBehaviour
         float distance = Mathf.Sqrt((xDistance * xDistance) + (yDistance * yDistance));
         return distance;
     }
+    bool KeyPressed(KeyControl key, int DPIndex) {
+        return (key?.isPressed ?? false) || (dPadArrows != null && DPIndex >= 0 && DPIndex < dPadArrows.Length && dPadArrows[DPIndex]);
+    }
     bool ReturnToGrid = false;
     bool animationDone = false;
     IEnumerator RTG()
     {
         while (moves > 0)
         {
-            if (Keyboard.current.upArrowKey.isPressed || Keyboard.current.downArrowKey.isPressed || Keyboard.current.rightArrowKey.isPressed || Keyboard.current.leftArrowKey.isPressed)
+            if (KeyPressed(Keyboard.current.upArrowKey, 0) || KeyPressed(Keyboard.current.downArrowKey, 1) || KeyPressed(Keyboard.current.rightArrowKey, 2) || KeyPressed(Keyboard.current.leftArrowKey, 3))
             {
                 ReturnToGrid = true;
             }
@@ -9514,13 +9732,13 @@ public class LocalScript : NetworkBehaviour
     {
         bool alreadyMoved = false;
         if (!statsBookOpen && !rollChancesOpen && !bookInventoryOpen && !replaying && !replaying2 && !replaying6) {
-            if (Keyboard.current.upArrowKey.isPressed || overrides.Contains(1))
+            if (KeyPressed(Keyboard.current.upArrowKey, 0) || overrides.Contains(1))
             {
                 if (limiteds.Contains(1) && !overrides.Contains(1)) {
                     if (LocalScript.gamemode == 5 && TURNS.Value == 3) {
                         if (!alreadyMoved) {
                             StartCoroutine(CreateMessageText("Can't move up buddy", -200, -200, 6, 0, false, true));
-                            while (Keyboard.current.upArrowKey.isPressed) {
+                            while (KeyPressed(Keyboard.current.upArrowKey, 0)) {
                                 yield return null;
                             }
                         }
@@ -9536,13 +9754,13 @@ public class LocalScript : NetworkBehaviour
                 }
                 
             }
-            if (Keyboard.current.downArrowKey.isPressed || overrides.Contains(2))
+            if (KeyPressed(Keyboard.current.downArrowKey, 1) || overrides.Contains(2))
             {
                 if (limiteds.Contains(2) && !overrides.Contains(2)) {
                     if (LocalScript.gamemode == 5 && TURNS.Value == 3) {
                         if (!alreadyMoved) {
                             StartCoroutine(CreateMessageText("Can't move down buddy", -200, -200, 6, 0, false, true));
-                            while (Keyboard.current.downArrowKey.isPressed) {
+                            while (KeyPressed(Keyboard.current.downArrowKey, 1)) {
                                 yield return null;
                             }
                         }
@@ -9558,13 +9776,13 @@ public class LocalScript : NetworkBehaviour
                     }
                 }
             }
-            if (Keyboard.current.rightArrowKey.isPressed || overrides.Contains(3))
+            if (KeyPressed(Keyboard.current.rightArrowKey, 2) || overrides.Contains(3))
             {
                 if (limiteds.Contains(3) && !overrides.Contains(3)) {
                     if (LocalScript.gamemode == 5 && TURNS.Value == 3) {
                         if (!alreadyMoved) {
                             StartCoroutine(CreateMessageText("Can't move right buddy", -200, -200, 6, 0, false, true));
-                            while (Keyboard.current.rightArrowKey.isPressed) {
+                            while (KeyPressed(Keyboard.current.rightArrowKey, 2)) {
                                 yield return null;
                             }
                         }
@@ -9579,14 +9797,14 @@ public class LocalScript : NetworkBehaviour
                     }
                 }
             }
-            if (Keyboard.current.leftArrowKey.isPressed || overrides.Contains(4))
+            if (KeyPressed(Keyboard.current.leftArrowKey, 3) || overrides.Contains(4))
             {
                 if (limiteds.Contains(4) && !overrides.Contains(4)) {
                     if (LocalScript.gamemode == 5 && TURNS.Value == 3) {
                         if (!alreadyMoved) {
                             StartCoroutine(CreateMessageText("Can't move left buddy", -200, -200, 6, 0, false, true));
                             Debug.Log("limiteds contains 4: " + limiteds.Contains(4));
-                            while (Keyboard.current.leftArrowKey.isPressed) {
+                            while (KeyPressed(Keyboard.current.leftArrowKey, 3)) {
                                 yield return null;
                             }
                         }
@@ -9848,6 +10066,9 @@ public class LocalScript : NetworkBehaviour
             replayable9 = false;
             R9Mode = 0;
         }
+        if (isMobile) {
+            yield return StartCoroutine(ReplayEnemyAction(true));
+        }
         moves -= MovesSubtract(prevPosition, myPosition, 1);
         UpdateMovesText(moves);
         animationDone = false;
@@ -9973,12 +10194,12 @@ public class LocalScript : NetworkBehaviour
             if (elapsed < duration / 2)
             {
                 myElevation = FindElevation(GRID[prevPosition - 1], 1);
-                myVision = FindVision(GRID[prevPosition - 1], INVENTORY, myEffects, myEffectStrengths);
+                myVision = FindVision(GRID[prevPosition - 1], INVENTORY, bookInventory, myEffects, myEffectStrengths);
             }
             else
             {
                 myElevation = FindElevation(GRID[newPosition - 1], 1);
-                myVision = FindVision(GRID[newPosition - 1], INVENTORY, myEffects, myEffectStrengths);
+                myVision = FindVision(GRID[newPosition - 1], INVENTORY, bookInventory, myEffects, myEffectStrengths);
             }
             StartCoroutine(CreateFOVRaycast(new Vector3(xPos, yPos, Camera.main.nearClipPlane), myElevation, myVision, smokes, IS));
 
@@ -10186,6 +10407,9 @@ public class LocalScript : NetworkBehaviour
             if (transmitter == myPlayerNum) {
                 airdropConfirm = true;
             }
+        }
+        if (isMobile) {
+            StartCoroutine(ReplayEnemyAction(true));
         }
     }
     [ClientRpc]
@@ -10500,6 +10724,9 @@ public class LocalScript : NetworkBehaviour
                 replayable9 = false;
                 R9Mode = 0;
             }
+            if (isMobile) {
+                StartCoroutine(ReplayEnemyAction(true));
+            }
         }
     }
     void OnClientConnected(ulong clientId)
@@ -10675,7 +10902,7 @@ public class LocalScript : NetworkBehaviour
         gameWidth = gameHeight * Camera.main.aspect;
         screenScaleX = screenWidth / gameWidth;
         screenScaleY = screenHeight / gameHeight;
-        Debug.Log(screenScaleY);
+        Debug.Log("screenScaleY: " + screenScaleY);
         Debug.Log(screenWidth);
         Debug.Log(Screen.width);
 
@@ -10736,6 +10963,176 @@ public class LocalScript : NetworkBehaviour
         VCSpriterenderer = visionCover.GetComponent<SpriteRenderer>();
         VCSpriterenderer.enabled = false;
         yield return null;
+    }
+    List<float> generationParameters = new List<float>{0.09064178f, 0.5133336f, 0.07218247f, 0.2645344f, 0.33f, 0.05f, 0.02f, 0.04f, 0.4f, 0.3386556f, 0.4f, 0.4f, 0.4f, 0.4f, 0.4f};
+    //{0.09064178f, 0.5133336f, 0.07218247f, 0.2645344f, 0.45f, 0.05f, 0.02f, 0.04f, 0.4f, 0.3386556f, 0.4f, 0.4f, 0.4f, 0.4f, 0.4f};
+    //{0.0370851f, 0.3580954f, 0.06f, 0.15f, 0.33f, 0.05f, 0.02f, 0.04f, 0.4f, 0.6522843f, 0.1f, 0.4f, 0.1f, 0.4f, 0.1f};
+    //{0.0370851f, 0.3580954f, 0.1300771f, 0.08842698f, 0.005f, 0.05f, 0.02f, 0.04f, 0.4f, 0.6522843f, 0.1f, 0.4f, 0.1f, 0.4f, 0.1f};
+    //{0.1024758f, 0.5457013f, 0.05f, 0.2729963f, 0.33f, 0.05f, 0.02f, 0.04f, 0.4f, 0.3950498f, 0.1f, 0.4f, 0.1f, 0.4f, 0.1f};
+    //{0.1024758f, 0.5457013f, 0.1084286f, 0.2729963f, 0.45f, 0.05f, 0.02f, 0.04f, 0.4f, 0.3950498f, 0.1f, 0.4f, 0.1f, 0.4f, 0.1f};
+    //{0.1405122f, 0.6770427f, 0.1141406f, 0.264933f, 0.6179899f, 0.005f, 0.02f, 0.04f, 0.4f, 0.3556016f, 0.1f, 0.4f, 0.1f, 0.4f, 0.1f};
+    //{0.1041209f, 0.5598861f, 0.1230752f, 0.1695486f, 0.4879682f, 0.04693794f, 0.02f, 0.04f, 0.4683551f, 0.2f, 0.1f, 0.5f, 0.5f, 0.4f, 0.4f};
+    //{0.1199207f, 0.7938328f, 0.1123002f, 0.1969214f, 0.625203f, 0.0351901f, 0f, 0.1f, 0.1871972f, 0f, 0f, 0.992466f, 0.960631f, 0.6f, 0.6f};
+    //{0.08626808f, 0.7274527f, 0.09739337f, 0f, 0.5121335f, 0.08166955f, 0f, 0.1f, 0.4811998f, 0f, 0f, 1f, 1f, 0.4942107f, 0.6f};
+    //{0.148846f, 0.5303856f, 0.15f, 0.4195356f, 0.3304834f, 0.1350373f, 0.06f, 0.05019655f, 0.2704234f, 0f, 0.2320591f, 0.6007061f, 0.4742329f, 0.2204374f, 0.1829559f};
+    //{0.05f, 0.5f, 0.04f, 0.33f, 0.33f, 0.05f, 0.02f, 0.02f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.2f, 0.2f};
+
+    const int pWaterInit = 0; //Water initiation
+    const int pWaterProp = 1; //Water propagation
+    const int pHillInit = 2; //Hill initiation
+    const int pHillProp = 3; //Hill propagation
+    const int pTree = 4; //Tree
+    const int pHouse = 5; //House
+    const int pFactory = 6; //Factory
+    const int pMountain1 = 7; //Mountain first tile
+    const int pMountain2 = 8; //Mountain from 2 hills
+    const int pMountain3 = 9; //Mountain from 1 hill 1 mountain
+    const int pMountain4 = 10; //Mountain from 2 mountains
+    const int pMountain5 = 11; //Mountain from above hill
+    const int pMountain6 = 12; //Mountain from above mountain
+    const int pMountain7 = 13; //Mountain from left hill
+    const int pMountain8 = 14; //Mountain from left mountain
+    public List<float> GetRandomGP() {
+        return new List<float>{
+            UnityEngine.Random.Range(GPLowers[0], GPUppers[0]), 
+            UnityEngine.Random.Range(GPLowers[1], GPUppers[1]), 
+            UnityEngine.Random.Range(GPLowers[2], GPUppers[2]), 
+            UnityEngine.Random.Range(GPLowers[3], GPUppers[3]), 
+            UnityEngine.Random.Range(GPLowers[4], GPUppers[4]), 
+            UnityEngine.Random.Range(GPLowers[5], GPUppers[5]), 
+            UnityEngine.Random.Range(GPLowers[6], GPUppers[6]), 
+            UnityEngine.Random.Range(GPLowers[7], GPUppers[7]), 
+            UnityEngine.Random.Range(GPLowers[8], GPUppers[8]), 
+            UnityEngine.Random.Range(GPLowers[9], GPUppers[9]), 
+            UnityEngine.Random.Range(GPLowers[10], GPUppers[10]), 
+            UnityEngine.Random.Range(GPLowers[11], GPUppers[11]), 
+            UnityEngine.Random.Range(GPLowers[12], GPUppers[12]), 
+            UnityEngine.Random.Range(GPLowers[13], GPUppers[13]), 
+            UnityEngine.Random.Range(GPLowers[14], GPUppers[14])
+        };
+        //return generationParameters;
+    }
+    [System.NonSerialized]
+    public List<float> GPLowers = new List<float>{0.005f, 0.005f, 0.005f, 0.005f, 0.005f, 0.05f, 0.02f, 0.005f, 0.2f, 0.2f, 0.1f, 0.2f, 0.1f, 0.2f, 0.1f};
+    //{0.005f, 0.005f, 0.005f, 0.005f, 0.005f, 0.005f, 0.02f, 0.005f, 0.2f, 0.2f, 0.1f, 0.1f, 0.1f, 0.05f, 0.05f};
+    [System.NonSerialized]
+    public List<float> GPUppers = new List<float>{0.15f, 1f, 0.15f, 0.7f, 0.45f, 0.05f, 0.02f, 0.04f, 0.4f, 0.7f, 0.4f, 0.4f, 0.4f, 0.4f, 0.4f};
+    //{0.15f, 1f, 0.15f, 0.7f, 0.7f, 0.15f, 0.02f, 0.04f, 0.8f, 0.7f, 0.5f, 0.5f, 0.5f, 0.4f, 0.4f};
+    void GenerateRandomMap(List<float> parameters, List<int> pseudoGrid, int mode) {
+        MBAmount = 3;
+        int count = 0;
+        for (int i = 0; i < rows.Value; i++)
+        {
+            for (int j = 0; j < columns.Value; j++)
+            {
+                count += 1;
+                //GRID.Add(UnityEngine.Random.Range(1, 9 + 1));
+                pseudoGrid.Add(TerrainGeneration(pseudoGrid, parameters, count - 1, count));
+                if (mode == 0) {
+                    GAS.Add(0);
+                    /*if (GRID.Count % 2 == 0) {
+                        GRID.Add(3);
+                    } else {
+                        GRID.Add(4);
+                    }*/
+                    smokeLifespans.Add(0);
+                    smokeOwners.Add(0);
+                    //GRID.Add(5);
+                    //GRID.Add(1);
+                    //GRID.Add(4);
+                    /*if (RandomChance(3)) {
+                        GRID.Add(5);
+                    } else {
+                        GRID.Add(4);
+                    }*/
+                }
+            }
+        }
+        if (MBAmount > pseudoGrid.Count) {
+            MBAmount = pseudoGrid.Count;
+        }
+        Caves(pseudoGrid);
+        MB.Clear();
+        MilitaryBases(pseudoGrid);
+    }
+    public float[][] GenerateMapDistribution(List<float> parameters) {
+        int simulations = 1000;
+        List<int> pseudoGrid = new List<int>();
+        //int resolution = 100;
+        float cutoff = 0.2f;
+        float hillCutoff = 1f;
+        int mtnLength = 22;
+        int wtrLength = 12;
+        int hillLength = 52;
+        float mtnRes = (mtnLength - 2) / cutoff;
+        float wtrRes = (wtrLength - 2) / cutoff;
+        float hillRes = (hillLength - 2) / hillCutoff;
+        //int[] mtnDistribution = new int[resolution];
+        int mtnless = 0;
+        float[] mtnPropList = new float[mtnLength];
+        //int[] wtrDistribution = new int[resolution];
+        int wtrless = 0;
+        float[] wtrPropList = new float[wtrLength];
+        int hillless = 0;
+        float[] hillPropList = new float[hillLength];
+
+        for (int i = 0; i < simulations; i++) {
+            pseudoGrid.Clear();
+            GenerateRandomMap(parameters, pseudoGrid, 1);
+            float mtnProp = (float) pseudoGrid.Count(x => x == 4) / pseudoGrid.Count;
+            /*mtnDistribution[Mathf.Min(resolution - 1, (int) (mtnProp * resolution))]++;
+            if (mtnProp == 0) {
+                mtnless++;
+            }*/
+            float wtrProp = (float) pseudoGrid.Count(x => x == 2) / pseudoGrid.Count;
+            /*wtrDistribution[Mathf.Min(resolution - 1, (int) (wtrProp * resolution))]++;
+            if (wtrProp == 0) {
+                wtrless++;
+            }*/
+            //Debug.Log("pseudoGrid length: " + pseudoGrid.Count);
+            float hillProp = (float) pseudoGrid.Count(x => x == 3) / pseudoGrid.Count;
+            int mtnIndex = mtnProp == 0 ? 0 : Mathf.Min(mtnLength - 1, (int) (mtnProp * mtnRes) + 1);
+            int wtrIndex = wtrProp == 0 ? 0 : Mathf.Min(wtrLength - 1, (int) (wtrProp * wtrRes) + 1);
+            int hillIndex = hillProp == 0 ? 0 : Mathf.Min(hillLength - 1, (int) (hillProp * hillRes) + 1);
+            mtnPropList[mtnIndex]++;
+            wtrPropList[wtrIndex]++;
+            hillPropList[hillIndex]++;
+        }
+        
+        
+        for (int i = 0; i < mtnLength; i++) {
+            mtnPropList[i] /= simulations;
+            //Debug.Log("Mountain index " + i + ": " + mtnPropList[i]);
+        }
+        Debug.Log("Mountain list: " + string.Join(", ", mtnPropList.ToList()));
+
+        for (int i = 0; i < wtrLength; i++) {
+            wtrPropList[i] /= simulations;
+            //Debug.Log("Water index " + i + ": " + wtrPropList[i]);
+        }
+        Debug.Log("Water list: " + string.Join(", ", wtrPropList.ToList()));
+        for (int i = 0; i < hillLength; i++) {
+            hillPropList[i] /= simulations;
+            //Debug.Log("Hill index " + i + ": " + hillPropList[i]);
+        }
+        Debug.Log("Hill list: " + string.Join(", ", hillPropList.ToList()));
+        /*int sum = 0;
+        for (int i = 0; i < mtnDistribution.Length; i++) {
+            sum += mtnDistribution[i];
+        }
+        Debug.Log("Mountainless proportion: " + (float) mtnless / sum);
+        for (int i = 0; i < mtnDistribution.Length; i++) {
+            Debug.Log("Mountain proportion: " + (i * (100f / resolution)) + "%-" + ((i + 1) * (100f / resolution)) + "%: " + (float) mtnDistribution[i] / sum);
+        }
+        sum = 0;
+        for (int i = 0; i < wtrDistribution.Length; i++) {
+            sum += wtrDistribution[i];
+        }
+        Debug.Log("Waterless proportion: " + (float) wtrless / sum);
+        for (int i = 0; i < wtrDistribution.Length; i++) {
+            Debug.Log("Water proportion: " + (i * (100f / resolution)) + "%-" + ((i + 1) * (100f / resolution)) + "%: " + (float) wtrDistribution[i] / sum);
+        }*/
+        return new float[][] {mtnPropList, wtrPropList, hillPropList};
     }
     IEnumerator CreateMap(int mode) {
         //mode == 0 means randomly generated
@@ -10846,33 +11243,10 @@ public class LocalScript : NetworkBehaviour
         Debug.Log(rows.Value);
         //only use mode if IsHost is true
         if (IsHost) {
+            List<int> pseudoGrid = new List<int>();
             if (mode == 0) {
-                int count = 0;
-                for (int i = 0; i < rows.Value; i++)
-                {
-                    for (int j = 0; j < columns.Value; j++)
-                    {
-                        count += 1;
-                        //GRID.Add(UnityEngine.Random.Range(1, 9 + 1));
-                        GRID.Add(TerrainGeneration(count - 1, count));
-                        GAS.Add(0);
-                        /*if (GRID.Count % 2 == 0) {
-                            GRID.Add(3);
-                        } else {
-                            GRID.Add(4);
-                        }*/
-                        smokeLifespans.Add(0);
-                        smokeOwners.Add(0);
-                        //GRID.Add(5);
-                        //GRID.Add(1);
-                        //GRID.Add(4);
-                        /*if (RandomChance(3)) {
-                            GRID.Add(5);
-                        } else {
-                            GRID.Add(4);
-                        }*/
-                    }
-                }
+                GenerateRandomMap(generationParameters, pseudoGrid, 0);
+                
             } else if (mode == 1) {
                 if (true) {
                     AddToGrid(61, 2);
@@ -11523,7 +11897,17 @@ public class LocalScript : NetworkBehaviour
                     AddToGrid(19, 2);
                 }
                 
-                yield return StartCoroutine(Buildings());
+                pseudoGrid.Clear();
+                foreach (int tile in GRID) {
+                    pseudoGrid.Add(tile);
+                }
+                yield return StartCoroutine(Buildings(pseudoGrid));
+                if (MBAmount > pseudoGrid.Count)
+                {
+                    MBAmount = pseudoGrid.Count;
+                }
+                Caves(pseudoGrid);
+                MilitaryBases(pseudoGrid);
             } else if (mode == 2) {
                 if (true) {
                     AddToGrid(2, 1);
@@ -11547,14 +11931,51 @@ public class LocalScript : NetworkBehaviour
                     AddToGrid(1, 7);
                 }
             }
-            if (MBAmount > GRID.Count)
-            {
-                MBAmount = GRID.Count;
-            }
+            
             if (mode != 2) {
-                yield return StartCoroutine(Caves());
-                yield return StartCoroutine(MilitaryBases());
+                GRID.Clear();
+                foreach (int tile in pseudoGrid) {
+                    GRID.Add(tile);
+                }
             }
+            
+            /*if (mode == 0) {
+                terrainTrainer.Train(false, false, false, false, false);
+                float[] desiredMtn = new float[] {
+                    0.05f, 0.08f, 0.14f, 0.18f, 0.18f,
+                    0.14f, 0.10f, 0.06f, 0.03f, 0.02f,
+                    0.01f, 0.005f, 0.003f, 0.001f, 0.001f,
+                    0f, 0f, 0f, 0f, 0f, 0f, 0f
+                };
+                float[] desiredWtr = new float[] {
+                    0.001f, 0.112f, 0.369f, 0.334f,
+                    0.141f, 0.035f, 0.003f, 0.005f,
+                    0f, 0f, 0f, 0f
+                };
+                float[] desiredHill = new float[] {
+                    0f, 0f, 0.02f, 0.08f, 0.15f,
+                    0.20f, 0.20f, 0.17f, 0.10f, 0.05f,
+                    0.02f, 0.01f,
+                    // Remaining 40 bins
+                    0f, 0f, 0f, 0f, 0f,
+                    0f, 0f, 0f, 0f, 0f,
+                    0f, 0f, 0f, 0f, 0f,
+                    0f, 0f, 0f, 0f, 0f,
+                    0f, 0f, 0f, 0f, 0f,
+                    0f, 0f, 0f, 0f, 0f,
+                    0f, 0f, 0f, 0f, 0f,
+                    0f, 0f, 0f, 0f, 0f
+                };
+                terrainTrainer.Deploy(new List<float>{0.05f, 0.5f, 0.04f, 0.33f, 0.33f, 0.05f, 0.02f, 0.02f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.2f, 0.2f}, new float[][] {desiredMtn, desiredWtr, desiredHill});
+
+                //GenerateMapDistribution(generationParameters);
+                //terrainTrainer.Train(true, true, true, true, true);
+                //GenerateMapDistribution(generationParameters);
+                Debug.Log("Before:");
+                GenerateMapDistribution(new List<float>{0.05f, 0.5f, 0.04f, 0.33f, 0.33f, 0.05f, 0.02f, 0.02f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.2f, 0.2f});
+                Debug.Log("After:");
+                GenerateMapDistribution(generationParameters);
+            }*/
         }
         if (!IsHost) {
             if (MBAmount > GRID.Count)
@@ -11598,7 +12019,7 @@ public class LocalScript : NetworkBehaviour
         }
         //Debug.Log("GRID Count = " + GRID.Count);
     }
-    int TerrainGeneration(int index, int num)
+    int TerrainGeneration(List<int> pseudoGrid, List<float> parameters, int index, int num)
     {
         int returnVal = 1;
         //if reworking chances, you may need to change it twice
@@ -11609,14 +12030,14 @@ public class LocalScript : NetworkBehaviour
                 bool waterEligible = false;
                 if (num % columns.Value == 0)
                 {
-                    if (GRID[index - columns.Value] != 3)
+                    if (pseudoGrid[index - columns.Value] != 3)
                     {
                         waterEligible = true;
                     }
                 }
                 else
                 {
-                    if (GRID[index - columns.Value + 1] != 3 && GRID[index - columns.Value] != 3)
+                    if (pseudoGrid[index - columns.Value + 1] != 3 && pseudoGrid[index - columns.Value] != 3)
                     {
                         waterEligible = true;
                     }
@@ -11624,34 +12045,34 @@ public class LocalScript : NetworkBehaviour
                 
                 if (waterEligible)
                 {
-                    if (GRID[index - columns.Value] == 2)
+                    if (pseudoGrid[index - columns.Value] == 2)
                     {
-                        if (RandomChance(2))
+                        if (RandomChanceFloat(parameters[pWaterProp]))
                         {
                             returnVal = 2;
                         }
                     }
                     else
                     {
-                        if (RandomChance(20))
+                        if (RandomChanceFloat(parameters[pWaterInit]))
                         {
                             returnVal = 2;
                         }
                     }
                 }
-                if (RandomChance(3))
+                if (RandomChanceFloat(parameters[pTree]))
                 {
                     returnVal = 5;
                 }
-                if (RandomChance(20))
+                if (RandomChanceFloat(parameters[pHouse]))
                 {
                     returnVal = 6;
                 }
-                if (RandomChance(50))
+                if (RandomChanceFloat(parameters[pFactory]))
                 {
                     returnVal = 7;
                 }
-                if (GRID[index - columns.Value] == 4)
+                if (pseudoGrid[index - columns.Value] == 4)
                 {
                     returnVal = 3;
                 }
@@ -11660,14 +12081,14 @@ public class LocalScript : NetworkBehaviour
                     bool hillEligible = false;
                     if (num % columns.Value == 0)
                     {
-                        if (GRID[index - columns.Value] != 2)
+                        if (pseudoGrid[index - columns.Value] != 2)
                         {
                             hillEligible = true;
                         }
                     }
                     else
                     {
-                        if (GRID[index - columns.Value + 1] != 2 && GRID[index - columns.Value] != 2)
+                        if (pseudoGrid[index - columns.Value + 1] != 2 && pseudoGrid[index - columns.Value] != 2)
                         {
                             hillEligible = true;
                         }
@@ -11675,53 +12096,56 @@ public class LocalScript : NetworkBehaviour
                     
                     if (hillEligible)
                     {
-                        if (GRID[index - columns.Value] == 3)
+                        if (pseudoGrid[index - columns.Value] == 3)
                         {
-                            if (RandomChance(3))
+                            if (RandomChanceFloat(parameters[pHillProp]))
                             {
                                 returnVal = 3;
                             }
                         }
                         else
                         {
-                            if (RandomChance(25))
+                            if (RandomChanceFloat(parameters[pHillInit]))
                             {
                                 returnVal = 3;
                             }
                         }
                     }
                 }
-                if (GRID[index - columns.Value] == 3 || GRID[index - columns.Value] == 4)
+                if (pseudoGrid[index - columns.Value] == 3)
                 {
-                    if (RandomChance(2))
-                    {
+                    if (RandomChanceFloat(parameters[pMountain5])) {
+                        returnVal = 4;
+                    }
+                } else if (pseudoGrid[index - columns.Value] == 4) {
+                    if (RandomChanceFloat(parameters[pMountain6])) {
                         returnVal = 4;
                     }
                 }
             }
             else
             {
-                if (RandomChance(20))
+                if (RandomChanceFloat(parameters[pWaterInit]))
                 {
                     returnVal = 2;
                 }
-                if (RandomChance(3))
+                if (RandomChanceFloat(parameters[pTree]))
                 {
                     returnVal = 5;
                 }
-                if (RandomChance(20))
+                if (RandomChanceFloat(parameters[pHouse]))
                 {
                     returnVal = 6;
                 }
-                if (RandomChance(50))
+                if (RandomChanceFloat(parameters[pFactory]))
                 {
                     returnVal = 7;
                 }
-                if (RandomChance(25))
+                if (RandomChanceFloat(parameters[pHillInit]))
                 {
                     returnVal = 3;
                 }
-                if (RandomChance(50))
+                if (RandomChanceFloat(parameters[pMountain1]))
                 {
                     returnVal = 4;
                 }
@@ -11734,48 +12158,48 @@ public class LocalScript : NetworkBehaviour
                 bool waterEligible = false;
                 if (num % columns.Value == 0)
                 {
-                    if (GRID[index - columns.Value - 1] != 3 && GRID[index - 1] != 3 && GRID[index - columns.Value] != 3)
+                    if (pseudoGrid[index - columns.Value - 1] != 3 && pseudoGrid[index - 1] != 3 && pseudoGrid[index - columns.Value] != 3)
                     {
                         waterEligible = true;
                     }
                 }
                 else
                 {
-                    if (GRID[index - columns.Value + 1] != 3 && GRID[index - columns.Value - 1] != 3 && GRID[index - 1] != 3 && GRID[index - columns.Value] != 3)
+                    if (pseudoGrid[index - columns.Value + 1] != 3 && pseudoGrid[index - columns.Value - 1] != 3 && pseudoGrid[index - 1] != 3 && pseudoGrid[index - columns.Value] != 3)
                     {
                         waterEligible = true;
                     }
                 }
                 if (waterEligible)
                 {
-                    if (GRID[index - 1] == 2 || GRID[index - columns.Value] == 2)
+                    if (pseudoGrid[index - 1] == 2 || pseudoGrid[index - columns.Value] == 2)
                     {
-                        if (RandomChance(2))
+                        if (RandomChanceFloat(parameters[pWaterProp]))
                         {
                             returnVal = 2;
                         }
                     }
                     else
                     {
-                        if (RandomChance(20))
+                        if (RandomChanceFloat(parameters[pWaterInit]))
                         {
                             returnVal = 2;
                         }
                     }
                 }
-                if (RandomChance(3))
+                if (RandomChanceFloat(parameters[pTree]))
                 {
                     returnVal = 5;
                 }
-                if (RandomChance(20))
+                if (RandomChanceFloat(parameters[pHouse]))
                 {
                     returnVal = 6;
                 }
-                if (RandomChance(50))
+                if (RandomChanceFloat(parameters[pFactory]))
                 {
                     returnVal = 7;
                 }
-                if (GRID[index - 1] == 4 || GRID[index - columns.Value] == 4)
+                if (pseudoGrid[index - 1] == 4 || pseudoGrid[index - columns.Value] == 4)
                 {
                     returnVal = 3;
                 }
@@ -11784,14 +12208,14 @@ public class LocalScript : NetworkBehaviour
                     bool hillEligible = false;
                     if (num % columns.Value == 0)
                     {
-                        if (GRID[index - columns.Value - 1] != 2 && GRID[index - 1] != 2 && GRID[index - columns.Value] != 2)
+                        if (pseudoGrid[index - columns.Value - 1] != 2 && pseudoGrid[index - 1] != 2 && pseudoGrid[index - columns.Value] != 2)
                         {
                             hillEligible = true;
                         }
                     }
                     else
                     {
-                        if (GRID[index - columns.Value + 1] != 2 && GRID[index - columns.Value - 1] != 2 && GRID[index - 1] != 2 && GRID[index - columns.Value] != 2)
+                        if (pseudoGrid[index - columns.Value + 1] != 2 && pseudoGrid[index - columns.Value - 1] != 2 && pseudoGrid[index - 1] != 2 && pseudoGrid[index - columns.Value] != 2)
                         {
                             hillEligible = true;
                         }
@@ -11799,88 +12223,101 @@ public class LocalScript : NetworkBehaviour
                     
                     if (hillEligible)
                     {
-                        if (GRID[index - 1] == 3 || GRID[index - columns.Value] == 3)
+                        if (pseudoGrid[index - 1] == 3 || pseudoGrid[index - columns.Value] == 3)
                         {
-                            if (RandomChance(3))
+                            if (RandomChanceFloat(parameters[pHillProp]))
                             {
                                 returnVal = 3;
                             }
                         }
                         else
                         {
-                            if (RandomChance(25))
+                            if (RandomChanceFloat(parameters[pHillInit]))
                             {
                                 returnVal = 3;
                             }
                         }
                     }
                 }
-                if ((GRID[index - 1] == 3 || GRID[index - 1] == 4) && (GRID[index - columns.Value] == 3 || GRID[index - columns.Value] == 4))
-                {
-                    if (RandomChance(2))
-                    {
+
+                int left = pseudoGrid[index - 1];
+                int above = pseudoGrid[index - columns.Value];
+                if (left == 3 && above == 3) {
+                    if (RandomChanceFloat(parameters[pMountain2])) {
+                        returnVal = 4;
+                    }
+                } else if ((left == 3 && above == 4) || (left == 4 && above == 3)) {
+                    if (RandomChanceFloat(parameters[pMountain3])) {
+                        returnVal = 4;
+                    }
+                } else if (left == 4 && above == 4) {
+                    if (RandomChanceFloat(parameters[pMountain4])) {
                         returnVal = 4;
                     }
                 }
             }
             else
             {
-                if (GRID[index - 1] != 3)
+                if (pseudoGrid[index - 1] != 3)
                 {
-                    if (GRID[index - 1] == 2)
+                    if (pseudoGrid[index - 1] == 2)
                     {
-                        if (RandomChance(2))
+                        if (RandomChanceFloat(parameters[pWaterProp]))
                         {
                             returnVal = 2;
                         }
                     }
                     else
                     {
-                        if (RandomChance(20))
+                        if (RandomChanceFloat(parameters[pWaterInit]))
                         {
                             returnVal = 2;
                         }
                     }
                 }
                 
-                if (RandomChance(3))
+                if (RandomChanceFloat(parameters[pTree]))
                 {
                     returnVal = 5;
                 }
-                if (RandomChance(20))
+                if (RandomChanceFloat(parameters[pHouse]))
                 {
                     returnVal = 6;
                 }
-                if (RandomChance(50))
+                if (RandomChanceFloat(parameters[pFactory]))
                 {
                     returnVal = 7;
                 }
-                if (GRID[index - 1] == 4)
+                if (pseudoGrid[index - 1] == 4)
                 {
                     returnVal = 3;
                 }
-                if (GRID[index - 1] != 2)
+                if (pseudoGrid[index - 1] != 2)
                 {
-                    if (GRID[index - 1] == 3)
+                    if (pseudoGrid[index - 1] == 3)
                     {
-                        if (RandomChance(3))
+                        if (RandomChanceFloat(parameters[pHillProp]))
                         {
                             returnVal = 3;
                         }
                     }
                     else
                     {
-                        if (RandomChance(25))
+                        if (RandomChanceFloat(parameters[pHillInit]))
                         {
                             returnVal = 3;
                         }
                     }
                     
                 }
-                if (GRID[index - 1] == 3 || GRID[index - 1] == 4)
+                if (pseudoGrid[index - 1] == 3)
                 {
-                    if (RandomChance(5))
+                    if (RandomChanceFloat(parameters[pMountain7]))
                     {
+                        returnVal = 4;
+                    }
+                } else if (pseudoGrid[index - 1] == 4) {
+                    if (RandomChanceFloat(parameters[pMountain8])) {
                         returnVal = 4;
                     }
                 }
@@ -11904,10 +12341,10 @@ public class LocalScript : NetworkBehaviour
     public bool RandomChanceFloat(float chance) {
         return (UnityEngine.Random.value <= chance);
     }
-    IEnumerator Buildings() {
-        for (int i = 0; i < GRID.Count; i++) {
-            if (!(GRID[i] == 2 || GRID[i] == 3 || GRID[i] == 4)) {
-                int replaceVal = GRID[i];
+    IEnumerator Buildings(List<int> pseudoGrid) {
+        for (int i = 0; i < pseudoGrid.Count; i++) {
+            if (!(pseudoGrid[i] == 2 || pseudoGrid[i] == 3 || pseudoGrid[i] == 4)) {
+                int replaceVal = pseudoGrid[i];
                 if (RandomChance(20))
                 {
                     replaceVal = 6;
@@ -11916,37 +12353,37 @@ public class LocalScript : NetworkBehaviour
                 {
                     replaceVal = 7;
                 }
-                if (replaceVal != GRID[i]) {
-                    GRID[i] = replaceVal;
+                if (replaceVal != pseudoGrid[i]) {
+                    pseudoGrid[i] = replaceVal;
                 }
             }
         }
         yield return null;
     }
-    IEnumerator Caves()
+    void Caves(List<int> pseudoGrid)
     {
-        for (int i = 0; i < GRID.Count; i++)
+        for (int i = 0; i < pseudoGrid.Count; i++)
         {
-            if (GRID[i] == 3)
+            if (pseudoGrid[i] == 3)
             {
-                if (i + 1 <= GRID.Count - columns.Value)
+                if (i + 1 <= pseudoGrid.Count - columns.Value)
                 {
                     if (RandomChance(2))
                     {
-                        if (GRID[i + columns.Value] == 3 || GRID[i + columns.Value] == 4)
+                        if (pseudoGrid[i + columns.Value] == 3 || pseudoGrid[i + columns.Value] == 4)
                         {
                             if (i + 1 > columns.Value)
                             {
-                                if (GRID[i - columns.Value] != 3 && GRID[i - columns.Value] != 4 && GRID[i - columns.Value] != 9)
+                                if (pseudoGrid[i - columns.Value] != 3 && pseudoGrid[i - columns.Value] != 4 && pseudoGrid[i - columns.Value] != 9)
                                 {
-                                    GRID[i] = 9;
+                                    pseudoGrid[i] = 9;
                                 }
                             }
                             else
                             {
                                 if (RandomChance(2))
                                 {
-                                    GRID[i] = 9;
+                                    pseudoGrid[i] = 9;
                                 }
                             }
                         }
@@ -11959,42 +12396,108 @@ public class LocalScript : NetworkBehaviour
                     {
                         if (i + 1 > columns.Value)
                         {
-                            if (GRID[i - columns.Value] != 3 && GRID[i - columns.Value] != 4 && GRID[i - columns.Value] != 9)
+                            if (pseudoGrid[i - columns.Value] != 3 && pseudoGrid[i - columns.Value] != 4 && pseudoGrid[i - columns.Value] != 9)
                             {
-                                GRID[i] = 9;
+                                pseudoGrid[i] = 9;
                             }
                         }
                         else
                         {
-                            GRID[i] = 9;
+                            pseudoGrid[i] = 9;
                         }
                     }
                 }
             }
         }
-        yield return null;
     }
-    IEnumerator MilitaryBases()
+    void MilitaryBases(List<int> pseudoGrid)
     {
-        if (MBAmount == 1)
-        {
-            MB.Add(UnityEngine.Random.Range(1, GRID.Count + 1));
-        }
-        else
-        {
-            bool done = false;
-            while (done == false)
-            {
-                done = MBAttempt();
+        MB.Clear();
+        List<int> eligible = new List<int>();
+        for (int i = 0; i < pseudoGrid.Count; i++) {
+            if (!(pseudoGrid[i] == 2 || pseudoGrid[i] == 4)) {
+                eligible.Add(i);
             }
         }
-        for (int i = 0; i < MB.Count; i++)
-        {
-            GRID[MB[i] - 1] = 8;
+        int amt = Mathf.Min(eligible.Count, MBAmount);
+        float minDist = 0;
+        if (amt > 1) {
+            minDist = (columns.Value / (amt - 1) + rows.Value / (amt - 1)) - 1;
         }
-        yield return null;
+        
+        if (amt > 0) {
+            bool done = false;
+            int count = 0;
+            while (!done) {
+                List<int> e = new List<int>(eligible);
+                MB.Clear();
+                for (int i = 0; i < amt; i++) {
+                    if (e.Count > 0) {
+                        int index = UnityEngine.Random.Range(0, e.Count);
+                        int pos = e[index];
+                        e.RemoveAt(index);
+                        MB.Add(pos + 1);
+                        if (i == amt - 1) {
+                            done = true;
+                            break;
+                        }
+                        Vector2 MBVector = GetCoordsFromIndex(pos + 1);
+                        for (int j = e.Count - 1; j >= 0; j--) {
+                            Vector2 myVector = GetCoordsFromIndex(e[j] + 1);
+                            int distance = Mathf.RoundToInt(Math.Abs(MBVector.x - myVector.x)) + Mathf.RoundToInt(Math.Abs(MBVector.y - myVector.y));
+                            if (distance < minDist) {
+                                e.RemoveAt(j);
+                            }
+                        }
+                        
+                    } else {
+                        done = false;
+                        break;
+                    }
+                }
+                if (!done) {
+                    count++;
+                }
+                if (count > 500) {
+                    break;
+                }
+            }
+            if (!done) {
+                List<int> e = new List<int>(eligible);
+                MB.Clear();
+                for (int i = 0; i < amt; i++) {
+                    if (e.Count > 0) {
+                        int index = UnityEngine.Random.Range(0, e.Count);
+                        int pos = e[index];
+                        e.RemoveAt(index);
+                        MB.Add(pos + 1);
+                    } else {
+                        break;
+                    }
+                }
+            }
+            /*if (MBAmount == 1)
+            {
+                MB.Add(UnityEngine.Random.Range(1, pseudoGrid.Count + 1));
+            }
+            else
+            {
+                bool done = false;
+                while (done == false)
+                {
+                    done = MBAttempt(pseudoGrid);
+                }
+            }
+            for (int i = 0; i < MB.Count; i++)
+            {
+                pseudoGrid[MB[i] - 1] = 8;
+            }*/
+            for (int i = 0; i < MB.Count; i++) {
+                pseudoGrid[MB[i] - 1] = 8;
+            }
+        }
     }
-    bool MBAttempt()
+    bool MBAttempt(List<int> pseudoGrid)
     {
         bool success = false; 
         List<Vector2> MBVectors = new List<Vector2>();
@@ -12008,7 +12511,7 @@ public class LocalScript : NetworkBehaviour
                 bool samePosition = true;
                 while (samePosition)
                 {
-                    randomPosition = UnityEngine.Random.Range(1, GRID.Count + 1);
+                    randomPosition = UnityEngine.Random.Range(1, pseudoGrid.Count + 1);
                     bool diffPosition = true;
                     for (int j = 0; j < MB.Count; j++)
                     {
@@ -12025,7 +12528,7 @@ public class LocalScript : NetworkBehaviour
                 Vector2 myVector = GetCoordsFromIndex(randomPosition);
                 MBVectors.Add(myVector);
                 MB.Add(randomPosition);
-                if (GRID[randomPosition - 1] == 2 || GRID[randomPosition - 1] == 3 || GRID[randomPosition - 1] == 4) {
+                if (pseudoGrid[randomPosition - 1] == 2 || pseudoGrid[randomPosition - 1] == 4) {
                     keepGoing = false;
                 }
                 for (int k = 0; k < MBVectors.Count; k++)
@@ -12249,27 +12752,27 @@ public class LocalScript : NetworkBehaviour
     }
     IEnumerator WaitToDestroyMT(GameObject MT, int type, System.Action<bool> callback) {
         if (type == 1) {
-            while (!(Mouse.current.leftButton.wasPressedThisFrame && mouseIndex != 0)) {
+            while (!(PointerPressed() && mouseIndex != 0)) {
                 yield return null;
             }
         } else if (type == 2) {
-            while (!(Keyboard.current.upArrowKey.isPressed || Keyboard.current.downArrowKey.isPressed || Keyboard.current.rightArrowKey.isPressed || Keyboard.current.leftArrowKey.isPressed)) {
+            while (!(KeyPressed(Keyboard.current.upArrowKey, 0) || KeyPressed(Keyboard.current.downArrowKey, 1) || KeyPressed(Keyboard.current.rightArrowKey, 2) || KeyPressed(Keyboard.current.leftArrowKey, 3))) {
                 yield return null;
             }
         } else if (type == 3) {
-            while (!(Keyboard.current.upArrowKey.isPressed)) {
+            while (!(KeyPressed(Keyboard.current.upArrowKey, 0))) {
                 yield return null;
             }
         } else if (type == 4) {
-            while (!(Keyboard.current.downArrowKey.isPressed)) {
+            while (!(KeyPressed(Keyboard.current.downArrowKey, 1))) {
                 yield return null;
             }
         } else if (type == 5) {
-            while (!(Keyboard.current.rightArrowKey.isPressed)) {
+            while (!(KeyPressed(Keyboard.current.rightArrowKey, 2))) {
                 yield return null;
             }
         } else if (type == 6) {
-            while (!(Keyboard.current.leftArrowKey.isPressed)) {
+            while (!(KeyPressed(Keyboard.current.leftArrowKey, 3))) {
                 yield return null;
             }
         } else if (type == 7) {
@@ -12285,7 +12788,7 @@ public class LocalScript : NetworkBehaviour
                 yield return null;
             }
         } else if (type == 10) {
-            while (!((Keyboard.current.rightArrowKey.isPressed || Keyboard.current.leftArrowKey.isPressed) && rollChancesOpen)) {
+            while (!((KeyPressed(Keyboard.current.rightArrowKey, 2) || KeyPressed(Keyboard.current.leftArrowKey, 3)) && rollChancesOpen)) {
                 yield return null;
             }
         } else if (type == 11) {
@@ -12309,7 +12812,7 @@ public class LocalScript : NetworkBehaviour
                 yield return null;
             }
         } else if (type == 16) {
-            while (!(Keyboard.current.rightArrowKey.isPressed || Keyboard.current.leftArrowKey.isPressed)) {
+            while (!(KeyPressed(Keyboard.current.rightArrowKey, 2) || KeyPressed(Keyboard.current.leftArrowKey, 3))) {
                 yield return null;
             }
         } else if (type == 17) {

@@ -458,7 +458,7 @@ public class BotScript : MonoBehaviour
         return retList;
     }
     public float GetExpectedDamage(int index) {
-        return (lScript.itemInfos[index][0][1] + (lScript.itemInfos[index][0][15] * 2)) * Mathf.RoundToInt(lScript.itemInfos[index][0][3]); //weight max health damage by 2 times
+        return (lScript.itemInfos[index][0][1] + (lScript.itemInfos[index][0][15] * 2)) * Mathf.RoundToInt(lScript.itemInfos[index][0][3]); //weight max health damage by 2 times, TODO: Incorporate book damage enhancer
     }
     bool TestBulletHit(int index, int pos, int enPos, NetworkList<int> grid) {
         Vector2 posV = new Vector2(lScript.GRIDX[pos - 1], lScript.GRIDY[pos - 1]);
@@ -469,7 +469,9 @@ public class BotScript : MonoBehaviour
         int bomb = lScript.GetIsBomb(index);
         int trap = 0;
         if (lScript.itemIntLists[index][1].Contains(13)) trap = 1;
-        List<List<float>> CBS = lScript.CalculateBulletStop(posV, Mathf.RoundToInt(lScript.itemInfos[index][0][13]), angleDeg, index, playerNum, knownPlayerPositions, lScript.itemInfos[index][0][0], trap, pos, lScript.itemInfos[index][0][5], diff.magnitude, lScript.FindElevation(grid[pos - 1], 1) + lScript.itemInfos[index][0][12], lScript.GetHilltopCoe(), bomb, lScript.itemInfos[index][0][1], lScript.itemInfos[index][0][9]);
+        int fireNum = Mathf.RoundToInt(lScript.itemInfos[index][0][3]);
+        float damage = lScript.itemInfos[index][0][1] + (lScript.FindHighestBookEffectAmt(botBookInventory, 5) / fireNum);
+        List<List<float>> CBS = lScript.CalculateBulletStop(posV, Mathf.RoundToInt(lScript.itemInfos[index][0][13]), angleDeg, index, playerNum, knownPlayerPositions, lScript.itemInfos[index][0][0], trap, pos, lScript.itemInfos[index][0][5], diff.magnitude, lScript.FindElevation(grid[pos - 1], 1) + lScript.itemInfos[index][0][12], lScript.GetHilltopCoe(), bomb, damage, lScript.itemInfos[index][0][9]);
         int endIndex = lScript.GetIndexFromWorldCoords(new Vector2(CBS[2][0], CBS[2][1]));
         float dist = lScript.FindDistance(lScript.GetCoordsFromIndex(endIndex), lScript.GetCoordsFromIndex(enPos));
         bool returnVal = false;
@@ -873,7 +875,7 @@ public class BotScript : MonoBehaviour
     int FindMostSeeing(int mode, List<bool> a, List<bool> PPP, List<float> PDL) { //0+
         List<float> scores = new List<float>();
         for (int i = 0; i < a.Count; i++) {
-            List<int> VL = lScript.GetVisionList(0, botSmokes, false, 3, this, botEffects, botEffectStrengths, inventory, i + 1); //when I move it's not gonna change my effects
+            List<int> VL = lScript.GetVisionList(0, botSmokes, false, 3, this, botEffects, botEffectStrengths, inventory, botBookInventory, i + 1); //when I move it's not gonna change my effects
             float addVal = 0;
             for (int j = 0; j < VL.Count; j++) {
                 if (VL[j] != 0) {
@@ -929,7 +931,7 @@ public class BotScript : MonoBehaviour
         for (int i = 0; i < a.Count; i++) {
             bool addVal = false;
             if (a[i]) {
-                List<int> VL = lScript.GetVisionList(0, botSmokes, false, 3, this, botEffects, botEffectStrengths, inventory, i + 1); //when I move it's not gonna change my effects
+                List<int> VL = lScript.GetVisionList(0, botSmokes, false, 3, this, botEffects, botEffectStrengths, inventory, botBookInventory, i + 1); //when I move it's not gonna change my effects
                 if (VL[pos - 1] != 0) {
                     addVal = true;
                 }
@@ -2315,7 +2317,7 @@ public class BotScript : MonoBehaviour
         float addVision = 0;
         if (!lScript)
             Debug.Log("lScript not assigned for vision!");
-        myVG = lScript.GetVisionList(addVision, lScript.smokes, false, 2, this, botEffects, botEffectStrengths, inventory, position); //why we using lScript's smokes when we could use botSmokes
+        myVG = lScript.GetVisionList(addVision, lScript.smokes, false, 2, this, botEffects, botEffectStrengths, inventory, botBookInventory, position); //why we using lScript's smokes when we could use botSmokes
         Debug.Log("After botvision");
         /*yield return StartCoroutine(lScript.GetVisionList(addVision, lScript.smokes, 2, this, new List<int>{}, new List<int>{}, result =>{ 
             myVG = result;
@@ -2366,7 +2368,7 @@ public class BotScript : MonoBehaviour
     void UpdatePlayerVG(int pnum) {
         Debug.Log("potentialMovesSinceLastSeen count = " + potentialMovesSinceLastSeen.Count);
         if (lastKnownPlayerPositions[pnum - 1] != 0 && potentialMovesSinceLastSeen[pnum - 1].Count == 0) { //(potentialMovesSinceLastSeen[pnum - 1].Count == 0 || potentialMovesSinceLastSeen[pnum - 1] adds up to 0/the only element is 0)
-            potentialPlayerVGs[pnum - 1] = lScript.GetVisionList(0, botSmokes, false, 3, this, new List<int>{}, new List<int>{}, potentialPlayerInvs[pnum - 1], lastKnownPlayerPositions[pnum - 1]); //TODO: new List<int>{}s represent what the bot believes to be the player's effects and effectStrengths
+            potentialPlayerVGs[pnum - 1] = lScript.GetVisionList(0, botSmokes, false, 3, this, new List<int>{}, new List<int>{}, potentialPlayerInvs[pnum - 1], new List<int>{}, lastKnownPlayerPositions[pnum - 1]); //TODO: new List<int>{}s represent what the bot believes to be the player's effects and effectStrengths and bookInventory
             /*List<bool> testList = new List<bool>();
             foreach (int i in potentialPlayerVGs[pnum - 1]) {
                 testList.Add(i != 0);
@@ -2389,7 +2391,7 @@ public class BotScript : MonoBehaviour
         List<bool> PPP = potentialPlayerPositions[pnum - 1];
         for (int i = 0; i < PPP.Count; i++) {
             if (PPP[i]) {
-                List<int> VL = lScript.GetVisionList(0, botSmokes, false, 3, this, new List<int>{}, new List<int>{}, potentialPlayerInvs[pnum - 1], i + 1); //TODO: new List<int>{}s represent what the bot believes to be the player's effects and effectStrengths
+                List<int> VL = lScript.GetVisionList(0, botSmokes, false, 3, this, new List<int>{}, new List<int>{}, potentialPlayerInvs[pnum - 1], new List<int>{}, i + 1); //TODO: new List<int>{}s represent what the bot believes to be the player's effects and effectStrengths and bookInventory
                 for (int j = 0; j < VL.Count; j++) {
                     if (VL[j] != 0) {
                         retList[j] += PDL[i]; //weight here
