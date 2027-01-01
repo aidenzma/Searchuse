@@ -63,6 +63,11 @@ public class RelayScript : MonoBehaviour
                 string connectionType = "dtls";
                 transport.UseWebSockets = false;
             #endif
+
+            //toggle for unity editor
+            /*connectionType = "wss";
+            transport.UseWebSockets = true;*/
+
             var hostRelayData = AllocationUtils.ToRelayServerData(allocation, connectionType);
             transport.SetRelayServerData(hostRelayData);
             /*var hostRelayData = Unity.Services.Relay.RelayServiceExtensions.ToRelayServerData(allocation, "dtls");
@@ -133,6 +138,10 @@ public class RelayScript : MonoBehaviour
             transport.UseWebSockets = true; 
 
             transport.SetRelayServerData(clientRelayData);*/
+
+            //toggle for unity editor
+            /*connectionType = "wss";
+            transport.UseWebSockets = true;*/
 
             var clientRelayData = AllocationUtils.ToRelayServerData(allocation, connectionType);
             transport.SetRelayServerData(clientRelayData);

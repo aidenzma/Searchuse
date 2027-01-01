@@ -1,0 +1,1027 @@
+fileFormatVersion: 2
+guid: ef4e05dccd759e14a907947aff0e6797
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -8229833390452621500
+    second: costume30 (8)_0
+  - first:
+      213: 5627597717807120843
+    second: costume30 (8)_1
+  - first:
+      213: 3737113677162539235
+    second: costume30 (8)_2
+  - first:
+      213: -551550913693000565
+    second: costume30 (8)_3
+  - first:
+      213: 311650525499436626
+    second: costume30 (8)_4
+  - first:
+      213: 62147476295169782
+    second: costume30 (8)_5
+  - first:
+      213: -7824548335458337299
+    second: costume30 (8)_6
+  - first:
+      213: 8122576144110822517
+    second: costume30 (8)_7
+  - first:
+      213: -4495591332479905293
+    second: costume30 (8)_8
+  - first:
+      213: -5252191236143241517
+    second: costume30 (8)_9
+  - first:
+      213: -7141970425637162222
+    second: costume30 (8)_10
+  - first:
+      213: 6474032433072694338
+    second: costume30 (8)_11
+  - first:
+      213: 3224516430559987762
+    second: costume30 (8)_12
+  - first:
+      213: 8948449137888388243
+    second: costume30 (8)_13
+  - first:
+      213: -2102050259459577420
+    second: costume30 (8)_14
+  - first:
+      213: 6943522663900591910
+    second: costume30 (8)_15
+  - first:
+      213: -5160412889964188842
+    second: costume30 (8)_16
+  - first:
+      213: -6102917133637942581
+    second: costume30 (8)_17
+  - first:
+      213: 3131999122622956030
+    second: costume30 (8)_18
+  - first:
+      213: -8794568271731255234
+    second: costume30 (8)_19
+  - first:
+      213: 5868393600489990056
+    second: costume30 (8)_20
+  - first:
+      213: 7218662589347962095
+    second: costume30 (8)_21
+  - first:
+      213: 4679252857184889599
+    second: costume30 (8)_22
+  - first:
+      213: -318426139712416368
+    second: costume30 (8)_23
+  - first:
+      213: 7276034486792156969
+    second: costume30 (8)_24
+  - first:
+      213: 6367943224694110368
+    second: costume30 (8)_25
+  - first:
+      213: -8986510299368174848
+    second: costume30 (8)_26
+  - first:
+      213: 7168169613950884176
+    second: costume30 (8)_27
+  - first:
+      213: -2350821185333502860
+    second: costume30 (8)_28
+  - first:
+      213: -5373082176591321903
+    second: costume30 (8)_29
+  - first:
+      213: -8255398419603927279
+    second: costume30 (8)_30
+  - first:
+      213: 883909082606009102
+    second: costume30 (8)_31
+  - first:
+      213: 6247271316476543252
+    second: costume30 (8)_32
+  - first:
+      213: 8493037532950814143
+    second: costume30 (8)_33
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: costume30 (8)_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 80
+        width: 26
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 44f3c698222c9cd80800000000000000
+      internalID: -8229833390452621500
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_1
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 80
+        width: 22
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bc141bcde4e391e40800000000000000
+      internalID: 5627597717807120843
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_2
+      rect:
+        serializedVersion: 2
+        x: 54
+        y: 80
+        width: 22
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e8e68cd615ecd330800000000000000
+      internalID: 3737113677162539235
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_3
+      rect:
+        serializedVersion: 2
+        x: 79
+        y: 80
+        width: 22
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b8c59c1cd5f7858f0800000000000000
+      internalID: -551550913693000565
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_4
+      rect:
+        serializedVersion: 2
+        x: 104
+        y: 75
+        width: 22
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 25e25727084335400800000000000000
+      internalID: 311650525499436626
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_5
+      rect:
+        serializedVersion: 2
+        x: 129
+        y: 80
+        width: 22
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f6b248eccaccd000800000000000000
+      internalID: 62147476295169782
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_6
+      rect:
+        serializedVersion: 2
+        x: 154
+        y: 80
+        width: 22
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dedb121cebe996390800000000000000
+      internalID: -7824548335458337299
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_7
+      rect:
+        serializedVersion: 2
+        x: 179
+        y: 80
+        width: 22
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 574a9c2c7ff29b070800000000000000
+      internalID: 8122576144110822517
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_8
+      rect:
+        serializedVersion: 2
+        x: 204
+        y: 80
+        width: 22
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3f1d53470837c91c0800000000000000
+      internalID: -4495591332479905293
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_9
+      rect:
+        serializedVersion: 2
+        x: 229
+        y: 80
+        width: 22
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3d62345e5e77c17b0800000000000000
+      internalID: -5252191236143241517
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_10
+      rect:
+        serializedVersion: 2
+        x: 254
+        y: 80
+        width: 22
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2133d87dcbf92ec90800000000000000
+      internalID: -7141970425637162222
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_11
+      rect:
+        serializedVersion: 2
+        x: 279
+        y: 80
+        width: 22
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 244e7ad623268d950800000000000000
+      internalID: 6474032433072694338
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_12
+      rect:
+        serializedVersion: 2
+        x: 309
+        y: 80
+        width: 12
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 23840fffb98cfbc20800000000000000
+      internalID: 3224516430559987762
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_13
+      rect:
+        serializedVersion: 2
+        x: 324
+        y: 80
+        width: 7
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 394ec7a74174f2c70800000000000000
+      internalID: 8948449137888388243
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_14
+      rect:
+        serializedVersion: 2
+        x: 334
+        y: 80
+        width: 7
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4b9e4e81d6404d2e0800000000000000
+      internalID: -2102050259459577420
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_15
+      rect:
+        serializedVersion: 2
+        x: 344
+        y: 80
+        width: 7
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6273baf03195c5060800000000000000
+      internalID: 6943522663900591910
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_16
+      rect:
+        serializedVersion: 2
+        x: 354
+        y: 80
+        width: 11
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65b665f41d78268b0800000000000000
+      internalID: -5160412889964188842
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_17
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 48
+        width: 9
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bc28ddb93351e4ba0800000000000000
+      internalID: -6102917133637942581
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_18
+      rect:
+        serializedVersion: 2
+        x: 11
+        y: 48
+        width: 18
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef1c6c4ab98177b20800000000000000
+      internalID: 3131999122622956030
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_19
+      rect:
+        serializedVersion: 2
+        x: 31
+        y: 44
+        width: 18
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e389982a0ca63f580800000000000000
+      internalID: -8794568271731255234
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_20
+      rect:
+        serializedVersion: 2
+        x: 51
+        y: 64
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a7a16733e8b07150800000000000000
+      internalID: 5868393600489990056
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_21
+      rect:
+        serializedVersion: 2
+        x: 59
+        y: 48
+        width: 14
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fec9c7ff067dd2460800000000000000
+      internalID: 7218662589347962095
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_22
+      rect:
+        serializedVersion: 2
+        x: 75
+        y: 48
+        width: 10
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ffaacbe8eab00f040800000000000000
+      internalID: 4679252857184889599
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_23
+      rect:
+        serializedVersion: 2
+        x: 51
+        y: 48
+        width: 6
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0951e3fec19b49bf0800000000000000
+      internalID: -318426139712416368
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_24
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 11
+        width: 21
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 927fcbec0daa9f460800000000000000
+      internalID: 7276034486792156969
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_25
+      rect:
+        serializedVersion: 2
+        x: 23
+        y: 3
+        width: 18
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0a87fb1cf9a7f5850800000000000000
+      internalID: 6367943224694110368
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_26
+      rect:
+        serializedVersion: 2
+        x: 43
+        y: 3
+        width: 6
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00b45cbce70894380800000000000000
+      internalID: -8986510299368174848
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_27
+      rect:
+        serializedVersion: 2
+        x: 51
+        y: 3
+        width: 6
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0599a4909447a7360800000000000000
+      internalID: 7168169613950884176
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_28
+      rect:
+        serializedVersion: 2
+        x: 63
+        y: 3
+        width: 18
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 47cdbbd4694306fd0800000000000000
+      internalID: -2350821185333502860
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_29
+      rect:
+        serializedVersion: 2
+        x: 83
+        y: 0
+        width: 18
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d4aa4b6a3afe65b0800000000000000
+      internalID: -5373082176591321903
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_30
+      rect:
+        serializedVersion: 2
+        x: 103
+        y: 3
+        width: 18
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11fcf2850eeee6d80800000000000000
+      internalID: -8255398419603927279
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_31
+      rect:
+        serializedVersion: 2
+        x: 123
+        y: 3
+        width: 18
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e0bf872a0a6444c00800000000000000
+      internalID: 883909082606009102
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_32
+      rect:
+        serializedVersion: 2
+        x: 143
+        y: 3
+        width: 18
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4114212b924c2b650800000000000000
+      internalID: 6247271316476543252
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: costume30 (8)_33
+      rect:
+        serializedVersion: 2
+        x: 163
+        y: 3
+        width: 18
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fbdd79f53a45dd570800000000000000
+      internalID: 8493037532950814143
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      costume30 (8)_0: -8229833390452621500
+      costume30 (8)_1: 5627597717807120843
+      costume30 (8)_10: -7141970425637162222
+      costume30 (8)_11: 6474032433072694338
+      costume30 (8)_12: 3224516430559987762
+      costume30 (8)_13: 8948449137888388243
+      costume30 (8)_14: -2102050259459577420
+      costume30 (8)_15: 6943522663900591910
+      costume30 (8)_16: -5160412889964188842
+      costume30 (8)_17: -6102917133637942581
+      costume30 (8)_18: 3131999122622956030
+      costume30 (8)_19: -8794568271731255234
+      costume30 (8)_2: 3737113677162539235
+      costume30 (8)_20: 5868393600489990056
+      costume30 (8)_21: 7218662589347962095
+      costume30 (8)_22: 4679252857184889599
+      costume30 (8)_23: -318426139712416368
+      costume30 (8)_24: 7276034486792156969
+      costume30 (8)_25: 6367943224694110368
+      costume30 (8)_26: -8986510299368174848
+      costume30 (8)_27: 7168169613950884176
+      costume30 (8)_28: -2350821185333502860
+      costume30 (8)_29: -5373082176591321903
+      costume30 (8)_3: -551550913693000565
+      costume30 (8)_30: -8255398419603927279
+      costume30 (8)_31: 883909082606009102
+      costume30 (8)_32: 6247271316476543252
+      costume30 (8)_33: 8493037532950814143
+      costume30 (8)_4: 311650525499436626
+      costume30 (8)_5: 62147476295169782
+      costume30 (8)_6: -7824548335458337299
+      costume30 (8)_7: 8122576144110822517
+      costume30 (8)_8: -4495591332479905293
+      costume30 (8)_9: -5252191236143241517
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
